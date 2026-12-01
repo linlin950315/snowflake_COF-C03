@@ -62,11 +62,11 @@ Snowflake 从高到低分三层：
 **版本笔记**
 
 - **Standard**：1 天 Time Travel
-- **Enterprise**：90 天 Time Travel；多集群仓库
+- **Enterprise**：90 天 Time Travel；多集群仓库 multi-cluster warehouse
 - **Business Critical**：适用银行、医疗等行业（HIPAA / PCI DSS 合规）；更强的加密与敏感数据保护
 - **VPS（Virtual Private Snowflake）**：最高级版，适用政府和金融机构；完全独立环境，元数据不在 Cloud Services 层与其他客户共享
 
-- ⭐⭐⭐ [Snowflake Editions](https://docs.snowflake.com/en/user-guide/intro-editions) — 哪个功能从哪个版本开始有（如多集群仓库、90 天 Time Travel 需 Enterprise）
+- ⭐⭐⭐ [Snowflake Editions](https://docs.snowflake.com/en/user-guide/intro-editions) — 哪个功能从哪个版本开始有（如多集群仓库 multi-cluster warehouse、90 天 Time Travel 需 Enterprise）
 - 📝 [Q4](题库.md#q4) 90天 Time Travel 所需版本（还需 S9）
 
 - [x] **12. Snowflake Object Model**
@@ -221,7 +221,7 @@ Snowflake 从高到低分三层：
 
 | 功能 | 一句话定义 | 文档里的关键事实 / 注意 |
 |---|---|---|
-| **Snowpark** | 在 Snowflake 内大规模查询和处理数据的库（DataFrame API） | 支持 **Java、Python、Scala** 三种语言；计算全在 Snowflake 内完成，无需另建集群；惰性执行，调用 `collect()` 等 action 时才发送 SQL |
+| **Snowpark** | 在 Snowflake 内大规模查询和处理数据的库（DataFrame API） | 支持 **Java、Python、Scala** 三种语言；计算全在 Snowflake 内完成，无需另建集群 cluster；惰性执行，调用 `collect()` 等 action 时才发送 SQL |
 | **Snowflake Notebooks** | Snowsight 里统一的开发界面，单元格式环境，可写 Python、SQL、Markdown | 单元格类型：SQL / Python / Markdown；SQL 和 Snowpark 查询始终在 warehouse 上运行；⚠️ 文档已把原版改名 **Legacy Notebooks**，新一代是 Notebooks in Workspaces |
 | **Streamlit in Snowflake** | 帮开发者在 Snowflake 上安全地构建、部署、分享 Streamlit 应用 | Streamlit 本身是开源 Python 库；底层计算和存储由 Snowflake 管理；代码存在 Snowflake 对象里，用 RBAC 控制访问 |
 | **Cortex AI Functions (AISQL)** | 用 SQL（也可用 Python）直接调用 LLM，对文本和图片做非结构化分析 | 需要 `USE AI FUNCTIONS` 权限 + `CORTEX_USER` 或 `AI_FUNCTIONS_USER` 数据库角色；为吞吐量优化，适合批处理；旧的 `SNOWFLAKE.CORTEX.*` 函数是旧名 |
@@ -548,11 +548,11 @@ Snowflake 从高到低分三层：
 
 - [x] **60. Virtual Warehouse Overview**
 - ⭐⭐⭐ [Overview of Warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview) — 虚拟仓库 = 计算层；尺寸、auto-suspend / auto-resume
-  - ❌ **S5 小测试 Q1**：虚拟仓库 = 一个或多个计算节点的**命名抽象**（named abstraction for one or more compute nodes）。干扰项「用户自己搭建和维护的节点集群」错在后半句：节点由 Snowflake 全托管。也不是存储层，不是 schema 的归组（那是 database）
+  - ❌ **S5 小测试 Q1**：虚拟仓库 = 一个或多个计算节点的**命名抽象**（named abstraction for one or more compute nodes）。干扰项「用户自己搭建和维护的节点集群 cluster of compute nodes」错在后半句：节点由 Snowflake 全托管。也不是存储层，不是 schema 的归组（那是 database）
 
 - [x] **61. Virtual Warehouse Sizing and Billing**
 - ⭐⭐⭐ [Warehouse sizes & credit usage](https://docs.snowflake.com/en/user-guide/warehouses-overview#warehouse-size) — 每升一档 credit 翻倍；按秒计费，每次启动最少 60 秒
-- ⭐⭐ [Warehouse Considerations](https://docs.snowflake.com/en/user-guide/warehouses-considerations) — Scale up（变大，提升单条复杂查询）vs Scale out（多集群，提升并发）
+- ⭐⭐ [Warehouse Considerations](https://docs.snowflake.com/en/user-guide/warehouses-considerations) — Scale up（变大，提升单条复杂查询）vs Scale out（多集群 multi-cluster，提升并发）
   - 性质相近（homogeneous）的查询放同一仓库，负载不同就用不同仓库（加载 vs 报表 → Q81）
   - 仓库缓存在挂起（suspend）时被清空，所以挂起后第一条查询会变慢；AUTO_SUSPEND 建议设得低（5～10 分钟以内），但要配合查询间隔（Q82 / Q84）
 - ⭐⭐ [Queries too large to fit in memory](https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory) — Spilling 解法：加大仓库 larger warehouse / 分小批处理 in smaller batches（Q70）
@@ -600,7 +600,7 @@ Snowflake 从高到低分三层：
 
 - [ ] **65. Compute Monitoring & Resource Monitors - Hands-on**
 - ⭐⭐ [Monitoring warehouse load](https://docs.snowflake.com/en/user-guide/warehouses-load-monitoring) — 查看仓库负载、排队；**有查询在排队（Queued）= 仓库过载**（Q71）
-  - 对策：负载高或有排队 → 另开仓库分流，或调整多集群设置加集群；负载低但慢 → 加大仓库
+  - 对策：负载高或有排队 → 另开仓库分流，或调整多集群 multi-cluster 设置加集群 cluster；负载低但慢 → 加大仓库
 - ⭐⭐ [QUERY_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/query_history) — `QUEUED_OVERLOAD_TIME`：因仓库负载（并发）排队的时间
 - 📝 [Q110](题库.md#q110) QUEUED_OVERLOAD_TIME
 - 📝 [Q71](题库.md#q71) 判断仓库过载（排队）
@@ -611,11 +611,11 @@ Snowflake 从高到低分三层：
 
   | 项目 | 选项 | 说明 |
   |---|---|---|
-  | **集群数量参数** | `MIN_CLUSTER_COUNT` / `MAX_CLUSTER_COUNT` | 设置集群数量的下限和上限 |
-  | **模式** | Maximized Mode | MIN = MAX，所有集群一直运行 |
-  | | Auto-scale Mode | MIN < MAX，根据负载自动增减集群 |
-  | **扩展策略 Scaling Policy**（`SCALING_POLICY`，只在 Auto-scale 模式下生效） | Standard scaling policy（默认） | 一出现排队就加集群，优先避免排队 |
-  | | Economy scaling policy | 预计新集群能忙满 6 分钟才启动；剩余工作不足 6 分钟就关闭。省 credit，但可能排队 |
+  | **集群数量 number of clusters 参数** | `MIN_CLUSTER_COUNT` / `MAX_CLUSTER_COUNT` | 设置集群数量 number of clusters 的下限和上限 |
+  | **模式** | Maximized Mode | MIN = MAX，所有集群 cluster 一直运行 |
+  | | Auto-scale Mode | MIN < MAX，根据负载自动增减集群 cluster |
+  | **扩展策略 Scaling Policy**（`SCALING_POLICY`，只在 Auto-scale 模式下生效） | Standard scaling policy（默认） | 一出现排队就加集群 cluster，优先避免排队 |
+  | | Economy scaling policy | 预计新集群 new cluster 能忙满 6 分钟才启动；剩余工作不足 6 分钟就关闭。省 credit，但可能排队 |
 
   **速记：看场景选配置**（Q79）
   - 并发高、有高峰低谷 → Auto-scale mode + Standard scaling policy
@@ -624,11 +624,11 @@ Snowflake 从高到低分三层：
   - 单个查询慢、数据加载 → Scale up（加大仓库规格）
 
   **❌ S5 小测试错题**
-  - Q9：`MIN_CLUSTER_COUNT` = 多集群仓库**最少由几个集群组成**（默认 1），`MAX_CLUSTER_COUNT` = 最多几个。管的是集群数，不是节点数，也不是「排队多少条才扩展」
+  - Q9：`MIN_CLUSTER_COUNT` = 多集群仓库 multi-cluster warehouse **最少由几个集群 cluster 组成**（默认 1），`MAX_CLUSTER_COUNT` = 最多几个。管的是集群数 number of clusters，不是节点数，也不是「排队多少条才扩展」
   - Q7（调整尺寸不影响正在跑的查询）Udemy 归在本讲，知识点记在 62 讲「状态」那一行
 
 - 📝 [Q68](题库.md#q68) Economy 扩展策略
-- 📝 [Q79](题库.md#q79) 多集群 Auto-scale + Standard
+- 📝 [Q79](题库.md#q79) 多集群 multi-cluster Auto-scale + Standard
 - 📝 [Q83](题库.md#q83) MIN/MAX_CLUSTER_COUNT
 
 - [x] **67. Warehouse Generation [COF-C03]**
@@ -638,13 +638,13 @@ Snowflake 从高到低分三层：
 - ⭐⭐ [Snowpark-optimized warehouses](https://docs.snowflake.com/en/user-guide/warehouses-snowpark-optimized) — 单节点内存更大（默认是标准仓库的 16 倍），适合 ML 训练等内存密集型 Snowpark 工作负载，或依赖特定 CPU 架构（x86）的负载
   - `RESOURCE_CONSTRAINT`是对内存和CPU架构做进一步控制：MEMORY_1X（16GB，最小 XS）/ **MEMORY_16X（256GB，默认，最小 M）** / MEMORY_64X（1TB，最小 L，仅 AWS 预览）；每种都有 `_x86` 版本
   - 创建和恢复比标准仓库慢
-  - ❌ **S5 小测试 Q5**：和标准仓库的区别 = **More memory**（每个节点内存更大）。不是更便宜（Service Consumption Table：默认 MEMORY_16X 是同尺寸 Gen1 标准仓库的 1.5 倍，M 是 6 对 4；MEMORY_1X 和标准仓库一样），不是 SQL 更快，也不是并发更高（并发靠多集群）
+  - ❌ **S5 小测试 Q5**：和标准仓库的区别 = **More memory**（每个节点内存更大）。不是更便宜（Service Consumption Table：默认 MEMORY_16X 是同尺寸 Gen1 标准仓库的 1.5 倍，M 是 6 对 4；MEMORY_1X 和标准仓库一样），不是 SQL 更快，也不是并发更高（并发靠多集群 multi-cluster）
 
 ### 加速 Query Acceleration Service（69 讲）
 - [x] **69. Query Acceleration Service (QAS)**
 - ⭐⭐⭐ [Query Acceleration Service](https://docs.snowflake.com/en/user-guide/query-acceleration-service) — 给单个很耗资源的查询临时加算力。把部分扫描、过滤卸载到 serverless 计算，减轻离群查询（outlier）影响
   - 适合：大扫描 + 选择性过滤（selective filter）/ 聚合（aggregation）；大扫描 + 插入/复制大量新行（INSERT、COPY）（Q63）
-  - 新建的 Gen2 标准仓库、多集群仓库默认开启 QAS
+  - 新建的 Gen2 标准仓库、多集群仓库 multi-cluster warehouse 默认开启 QAS
   - 常见不适用：分区（partitions）太少、过滤选择性不够、GROUP BY 基数过高、阻止加速的 LIMIT 子句（LIMIT clause，系统自动判断）、SEQ/RANDOM 等非确定性函数
   - `ENABLE_QUERY_ACCELERATION = TRUE`；`QUERY_ACCELERATION_MAX_SCALE_FACTOR`：仓库大小倍数，默认 8，0 = 无上限
   - Enterprise+；按秒计 serverless credit，与仓库分开计费
@@ -664,7 +664,7 @@ Snowflake 从高到低分三层：
 
 ### 📌 考试说明对照
 
-依据 [SnowProCoreStudyGuideC03.pdf](SnowProCoreStudyGuideC03.pdf)（官方 Exam Study Guide，Last Updated: July 8, 2026）。本章对应 **Domain 4.0 Performance Optimization, Querying, and Transformation**（占 21%）的 4.1～4.3。下面的内容都按官方文档核对过（2026-11-26），没有题的考点也写了。
+依据 [SnowProCoreStudyGuideC03.pdf](SnowProCoreStudyGuideC03.pdf)（官方 Exam Study Guide，Last Updated: July 8, 2026）。本章对应 **Domain 4.0 Performance Optimization, Querying, and Transformation**（占 21%）的 4.1～4.3。下面的内容都按官方文档核对过（2026-11-26，2026-12-01 又逐条核对一遍），没有题的考点也写了。
 
 | 考点（考试说明原文） | 本章位置 |
 |---|---|
@@ -692,6 +692,7 @@ Snowflake 从高到低分三层：
 | ACCOUNT_USAGE 查不到刚跑完的查询 | 有延迟（QUERY_HISTORY 最长 45 分钟） | Q36 |
 | Join 输出行数远多于输入 | Exploding join / 笛卡尔积 → 检查 join 条件 | Q73 / Q90 |
 | 内存溢出（spilling） | 加大仓库 larger warehouse / 分小批处理 in smaller batches | Q70 |
+| 查询在仓库队列里排队（Queuing） | 仓库过载（QUEUED_OVERLOAD_TIME；Query insight 也会提示排队太久）→ 多集群 multi-cluster 加集群 cluster 或另开仓库分流（S5-65） | Q71 / Q110 |
 | `SELECT COUNT(*)` | 元数据（Metadata-based Result，不用仓库） | Q89 |
 | 同一查询，换用户、换仓库再跑 | Result cache + 元数据 | Q87 |
 | 数据不变、定期重跑，什么时候变慢 | 数据一变 result cache 就作废 | Q109 |
@@ -712,8 +713,8 @@ Snowflake 从高到低分三层：
 - ⭐⭐⭐ [Performance Optimization 总览](https://docs.snowflake.com/en/guides-overview-performance) — 下面分 Exploring execution times、Optimizing query performance、Optimizing warehouses、Optimizing storage 等几块
 
 ### 分析工具与 SQL 调优 Query Profile / Optimizing Query Performance（70～71 讲）
-- [ ] **70. Query performance analysis tools - Hands-on**
-- ⭐⭐⭐ [Monitor query activity with Query History](https://docs.snowflake.com/en/user-guide/ui-snowsight-activity) — Snowsight 的 Query History（可查最近 14 天）和 Query Profile 说明都在这一页（旧链接 ui-query-profile 现在也打开这一页）
+- [x] **70. Query performance analysis tools - Hands-on**
+- ⭐⭐⭐ [Monitor query activity with Query History](https://docs.snowflake.com/en/user-guide/ui-snowsight-activity) — Snowsight 的 Query History 和 Query Profile 说明都在这一页
   - **Query Profile**：一条查询的执行计划和每个 operator 的统计
     - **Query Insights**：问题和建议
     - **Most Expensive Nodes**：最耗时的 operator，从高到低排
@@ -721,21 +722,14 @@ Snowflake 从高到低分三层：
     - **Statistics**：扫描量、缓存比例、Pruning（Partitions scanned / total）、Spilling（溢出到本地 / 远程）
     - **Attributes**：所选 operator 的详情
   - Q65 干扰项：QUERY_HISTORY 视图只到"整条查询"这一级，看不到 operator；WAREHOUSE_LOAD_HISTORY 看的是仓库负载
-- ⭐⭐ [Exploring execution times](https://docs.snowflake.com/en/user-guide/performance-query-exploring) — ACCOUNT_USAGE 视图不会在查询跑完后马上更新：QUERY_HISTORY 最长 45 分钟、WAREHOUSE_LOAD_HISTORY 最长 3 小时；Information Schema 的 QUERY_HISTORY 表函数没有延迟（Q36）
-- ⭐⭐ [Query insights](https://docs.snowflake.com/en/user-guide/query-insights) / [QUERY_INSIGHTS view](https://docs.snowflake.com/en/sql-reference/account-usage/query_insights) — 有影响性能的情况时，Snowflake 自动给出说明和改进建议；Snowsight 里能看，也能查 ACCOUNT_USAGE.QUERY_INSIGHTS（延迟最长 90 分钟）（Q61）
-  - insight 分 5 类：TABLE_SCAN、JOIN、AGGREGATION、UNION、WAREHOUSE（例：没有 WHERE、exploding join、该用 UNION ALL、溢出到远程存储、在仓库队列里排太久）
+- ⭐⭐ [Exploring execution times](https://docs.snowflake.com/en/user-guide/performance-query-exploring) — ACCOUNT_USAGE 视图不会在查询跑完后马上更新：QUERY_HISTORY 最长 45 分钟、WAREHOUSE_LOAD_HISTORY 最长 3 小时；Information Schema 比 ACCOUNT_USAGE 更新得快（Q36）
+- ⭐⭐ [Query insights](https://docs.snowflake.com/en/user-guide/query-insights) / [QUERY_INSIGHTS view](https://docs.snowflake.com/en/sql-reference/account-usage/query_insights) — 有影响性能的情况时，Snowflake 自动给出说明和改进建议；Snowsight 里能看，也能查 ACCOUNT_USAGE.QUERY_INSIGHTS（Q61）
+  - 例：exploding join、溢出到远程存储、在仓库队列里排太久
   - 也有**正面的** insight：过滤用到了 clustering key、查询受益于 search optimization
-  - 重用 result cache 的查询不产生 insight
   - Q61 干扰项：QUERY_ATTRIBUTION_HISTORY = 单条查询花了多少计算成本；QUERY_ACCELERATION_HISTORY = 被 QAS 加速过的查询和消耗的 credit；ACCESS_HISTORY = 谁读写了哪些数据（S4-55）
-- ⭐⭐ [QUERY_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/query_history) — 每条查询一行，保留 365 天（Information Schema 的 QUERY_HISTORY 表函数只能查最近 7 天）。和性能有关的列：
-  - 溢出：BYTES_SPILLED_TO_LOCAL_STORAGE / BYTES_SPILLED_TO_REMOTE_STORAGE
-  - 剪枝：PARTITIONS_SCANNED / PARTITIONS_TOTAL
-  - 仓库缓存：PERCENTAGE_SCANNED_FROM_CACHE（0.0～1.0，不是百分数）
-  - 排队：QUEUED_OVERLOAD_TIME（仓库过载）、QUEUED_PROVISIONING_TIME（等仓库创建、恢复或调整大小）
+- ⭐⭐ [QUERY_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/query_history) — 每条查询一行，保留 365 天（Information Schema 的 QUERY_HISTORY 表函数只能查最近 7 天）。能看到溢出量、扫描分区数 / 总分区数（剪枝）、从仓库缓存读的比例、排队时间（分三种：仓库过载、等仓库启动或调整大小、等仓库修复）等性能信息
 - ⭐⭐ [QUERY_ATTRIBUTION_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/query_attribution_history) / [Attributing cost](https://docs.snowflake.com/en/user-guide/cost-attributing) — 每条查询在仓库上花了多少 compute credit（C03 新增考点）
-  - **不含**：仓库空闲时间（idle time）、Cloud Services、存储、数据传输、serverless 功能、AI 服务的费用；约 100 ms 以下的短查询不收录
-  - QAS 的花费单独一列（CREDITS_USED_QUERY_ACCELERATION），被加速查询的总成本 = 两列相加
-  - 延迟最长 8 小时；只在 ACCOUNT_USAGE 里有，没有组织级的版本
+  - **不含**：仓库空闲时间（idle time）、Cloud Services、存储、数据传输、serverless 功能、AI 服务的费用
   - 按部门 / 项目分摊成本：**object tag** 打在仓库、用户上；同一个应用替多个部门跑查询时，用 **query tag**（QUERY_TAG 会话参数）区分
 - 📝 [Q36](题库.md#q36) ACCOUNT_USAGE 延迟（S4-55 也讲过延迟）
 - 📝 [Q61](题库.md#q61) QUERY_INSIGHTS
@@ -746,12 +740,12 @@ Snowflake 从高到低分三层：
 
   | 问题 | Query Profile 里的表现 | 对策 |
   |---|---|---|
-  | **Exploding joins** | Join operator 输出的行数比输入多很多（常差几个数量级），而且 **Join operator 占了大部分执行时间**。原因：没写 join 条件，变成笛卡尔积（Cartesian product）；或一条记录匹配到另一张表的多条记录 | 补上或改正 join 条件（Q73 / Q90） |
+  | **Exploding joins** | Join operator 输出的行数比输入多很多（常差几个数量级），通常 **Join operator 也很耗时**（consuming a lot of time）。原因：没写 join 条件，变成笛卡尔积（Cartesian product）；或一条记录匹配到另一张表的多条记录 | 补上或改正 join 条件（Q73 / Q90） |
   | **Queries too large to fit in memory** | 内存不够，先溢出到本地磁盘，还不够再溢出到远程存储（更慢） | 加大仓库 larger warehouse / 分小批处理 in smaller batches（Q70） |
   | **Inefficient pruning** | TableScan 的 Partitions scanned 接近 Partitions total | 见 75～77 讲 Clustering（Q69） |
 
 - ⭐⭐⭐ [Queries too large to fit in memory](https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory) — 文档给的对策只有两条：用更大的仓库（内存和本地存储更多）、分小批处理数据
-  - Q70 干扰项 C 容易混：increase clusters 是高并发相关，非 spilling 内存溢出（多集群加的是集群数量，不会给单条查询更多内存）；挂起再恢复、加 clustering key 文档都没提
+  - Q70 干扰项 C 容易混：increase clusters 是高并发相关，非 spilling 内存溢出（多集群 multi-cluster 加的是集群数量 number of clusters，不会给单条查询更多内存）；挂起再恢复、加 clustering key 文档都没提
 - 📝 [Q73](题库.md#q73) / [Q90](题库.md#q90) Exploding Join：都是缺 join 条件造成的笛卡尔积
 - 📝 [Q70](题库.md#q70) 减少内存溢出 Spilling（还需 S5-61）
 
@@ -778,9 +772,9 @@ Snowflake 从高到低分三层：
 
   **Result cache 复用条件**（文档写明满足了也不保证一定复用）
   - 新查询和之前的**完全一样**：大小写不同、用了表别名都不行
-  - 查询涉及的表数据没有变 table data has not changed；表的微分区 micro-partitions 也没有变（比如因为别的数据变动被重新集群 reclustered 或合并 consolidated）
+  - 查询涉及的表数据没有变 table data has not changed；表的微分区 micro-partitions 也没有变（比如因为别的数据变动被重新聚类 reclustered 或合并 consolidated）
   - 之前的结果还在（没过期）
-  - 当前角色有需要的权限：SELECT 要对用到的所有表有权限（所以换个用户也能用，只要角色有权限）；SHOW 要求和生成缓存的角色是同一个（换用户没关系）
+  - 当前角色有需要的权限：SELECT 要对用到的所有表有权限（所以换个用户也能用，只要角色有权限）
   - 影响结果的配置选项没有变
   - 不含非确定性函数（如 RANDOM、UUID_STRING、RANDSTR）和外部函数
   - 开关：`USE_CACHED_RESULT` 参数，默认开启，可在账号 / 用户 / 会话级关掉（测某张表性能时用）
@@ -804,96 +798,109 @@ Snowflake 从高到低分三层：
 
 - [x] **73. Caching - Hands-on**（实操；文档同 72 讲）
 
-### 物化视图 Materialized Views（74 讲）
-- [ ] **74. Materialized Views**
+### Optimizing storage for performance①物化视图 Materialized Views（74 讲）
+- [x] **74. Materialized Views**
 - ⭐⭐⭐ [Working with Materialized Views](https://docs.snowflake.com/en/user-guide/views-materialized) — 需 **Enterprise**
+  - **Materialized view 定义**：用视图定义里的 SELECT 从**基表 base table** 预先算好、存起来备用的数据集（"a pre-computed data set derived from a query specification ... and stored for later use"）。因为结果是预先算好的，查 MV 比直接查 base table 快
+    - **Base table**：定义 MV 的那张表（"the table on which the view is defined"）。MV 只能有一张 base table；base table 一变，Snowflake 就在后台更新 MV
   - **特别适合**（Q76 题干的几条就出自这里）：结果的行或列比基表少很多；结果需要大量计算；查询的是外部表；基表不常变
   - **该建 MV 而不是普通视图**：结果不常变 + 经常被用 + 查询很耗资源（三条都满足）
   - **该用普通视图**（任一条成立）：结果经常变；结果不常用（相对变化的频率）；查询不耗资源，重跑不贵
   - **限制**（文档说是 current limitations，以后可能放宽）
     - 只能查**一张表**，不能 join（包括 self-join）
-    - **不能查的对象**（"A materialized view cannot query"）：另一个 materialized view、普通视图（non-materialized view）、hybrid table、dynamic table、UDTF（user-defined table function）。外部表可以查，而且是适合场景
-    - **定义里不能有**：UDF（所有类型，包括 external function）、window functions、HAVING、ORDER BY、LIMIT、不在 SELECT 列表里的 GROUP BY 键、GROUPING SETS / ROLLUP / CUBE、嵌套子查询、MINUS / EXCEPT / INTERSECT
+    - **不能查**另一个 materialized view 或普通视图（non-materialized view）；外部表可以查，而且是适合场景
+    - **定义里不能有**：UDF、window functions、HAVING、ORDER BY、LIMIT 等
     - 函数必须是确定性的（deterministic），比如不能用 CURRENT_TIMESTAMP
-    - 聚合函数只支持一部分（如 COUNT、COUNT_IF、MIN、MAX、SUM、AVG），不能嵌套，DISTINCT 不能和聚合函数一起用
-    - 不能用 Time Travel 建
-  - **维护**：Snowflake 在后台自动维护（serverless，按秒计费），所以会有额外费用
+  - **维护**：Snowflake 在后台自动维护，用的是 Snowflake 提供的计算资源（按 serverless 费率，按秒计费），所以会有额外费用；结果本身也占存储
   - **数据总是最新的**：不管基表有多少 DML，查到的都是最新数据，后台维护没跟上时由 Snowflake 在查询时补上
   - 能加速昂贵的聚合、投影、选择操作；优化器会自动改写查询去用 MV，SQL 里不用写 MV 的名字
   - MV 可以有自己的 clustering key（想要多个 cluster key，可以建多个 MV）；MV 也可以是 secure view
-- ⭐⭐ [Decision guide for dynamic tables](https://docs.snowflake.com/en/user-guide/dynamic-tables/decision-guide) — MV、Dynamic Table、Streams + Tasks 怎么选：
+- ⭐⭐ [Decision guide for dynamic tables](https://docs.snowflake.com/en/user-guide/dynamic-tables/decision-guide) — MV、Dynamic Table、Streams + Tasks 怎么选（文档 Decision table 里的首选 Preferred）：
 
-  | 场景 | Dynamic Table | Streams + Tasks | Materialized View |
-  |---|---|---|---|
-  | 单表查询加速 | 可以 | 可以 | **首选** |
-  | 带 join 或聚合的 SQL 管道 | **首选** | 可以 | 不行（只能单表） |
-  | 优化器自动改写查询去用预算结果 | 不行 | 不行 | **首选** |
+  | 首选 | 一句话（文档的 "If you need X, use Y"） | 场景 |
+  |---|---|---|
+  | **Dynamic Table** | 要**声明式** SQL 管道（只写要什么结果） | 带 join / 聚合的 SQL 管道；多步管道（bronze / silver / gold） |
+  | **Streams + Tasks** | 要**过程式**逻辑（自己写每一步）或自定义编排 | 存储过程、IF/ELSE、循环；MERGE / upsert；API 集成；自定义调度；UDF / UDTF / Snowpark |
+  | **Materialized View** | 要**单表查询加速**：目的是读得快，不是建管道 | 数据一直最新、没有延迟；优化器自动改写查询去用 MV |
+
+  - 增量处理变化的数据：声明式选 Dynamic Table，过程式选 Streams + Tasks（文档两个都标首选）
 
 - 📝 [Q76](题库.md#q76) Materialized View 适用场景（还需 S2-15）
 - 📝 [Q64](题库.md#q64) MV / Dynamic Table 加速聚合（还需 S2-15、S2-26）
   - MV 那一项文档有原话；Dynamic Table 那一项文档没有直接说"能加速聚合查询"，依据是 DT 存的是预先算好的结果，决策指南也把它列为"带聚合的管道"首选
 
-### 集群与剪枝 Data Clustering & Query Pruning（75～77 讲）
-- [ ] **75. Clustering**
+### Optimizing storage for performance②Automatic Clustering 自动聚类（75～77 讲）
+- [x] **75. Clustering 聚类**
 - ⭐⭐⭐ [Micro-partitions & Data Clustering](https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions)
   - **微分区 Micro-partitions**：每个 50～500 MB（未压缩），列式存储，各列分开存
   - **每个微分区 micro-partition 存的元数据**：每列值的范围（range of values）、不同值的个数（number of distinct values），以及其他用于优化的属性（Q91）
   - **Pruning（剪枝）**：查询时根据元数据跳过不需要的微分区 micro-partitions
+  - **微分区和聚类的关系**：微分区是存数据的单位；聚类 data clustering 说的是相近的值是不是集中在少数几个微分区里
+    - 微分区按数据插入/加载的顺序自动切分（"using the ordering of the data as it is inserted/loaded"）。数据通常本来就按日期、地区这类自然维度有序（natural dimensions），按这个顺序加载，聚类自然就好
+    - 加载时每个微分区都会记下聚类元数据 clustering metadata，查询时靠它剪枝 pruning。聚类好 → 每个微分区的值范围窄、互相重叠少 → 能跳过的微分区多
+    - 乱序加载或 DML 多了，相近的值会散到很多微分区，重叠变多 → clustering depth 变大、剪枝变差 → 这时才考虑定义 clustering key（76 讲）
   - **Clustering depth**：指定列上重叠微分区 overlapping micro-partitions 的平均深度（≥1）。**越小越好**：重叠少，剪枝效率高；空表为 0；完全没有重叠叫 constant state（Q80）
-    - 深度：一个值落在几个微分区的 [min, max] 范围里，这个值处的深度就是几
-    - Clustering depth 就是把这种深度取平均。可以直接理解成：**查一个值，平均要扫几个微分区**。所以越小越好
+    - 可以直接理解成：**查一个值，平均要扫几个微分区**。所以越小越好
+    - Clustering depth 不是判断聚类好坏 well-clustered 的绝对或精确标准（not an absolute or precise measure），**查询性能才是最好的判断依据**（query performance is the best indicator）
+    - 真实的大表里，所有微分区都达到 constant state 既不太可能，也不必要（neither likely nor required）
   - 用途：判断一张大表要不要定义 clustering key
-- ⭐⭐ [SYSTEM$CLUSTERING_INFORMATION](https://docs.snowflake.com/en/sql-reference/functions/system_clustering_information) — 返回 JSON：总分区数、平均重叠数（average_overlaps）、平均深度（average_depth）、深度直方图等
+- ⭐⭐ [SYSTEM$CLUSTERING_INFORMATION](https://docs.snowflake.com/en/sql-reference/functions/system_clustering_information) — 看整张表的聚类情况 clustering information（包括 clustering depth）
 - ⭐ [SYSTEM$CLUSTERING_DEPTH](https://docs.snowflake.com/en/sql-reference/functions/system_clustering_depth) — 只返回平均深度
 - 📝 [Q80](题库.md#q80) Clustering Depth
 - 📝 [Q91](题库.md#q91) 微分区元数据（主归属 S2-8，本讲补全）
 
-- [ ] **76. Automatic Clustering**
+- [x] **76. Automatic Clustering**
 - ⭐⭐⭐ [Clustering Keys & Clustered Tables](https://docs.snowflake.com/en/user-guide/tables-clustering-keys)
-  - **哪些查询受益**：按 clustering key 过滤或排序的查询；排序包括 ORDER BY、GROUP BY 和部分 join（Q92）。文档补充：按 GROUP BY / ORDER BY 的列做集群，通常不如按过滤、JOIN 常用的列做集群效果好
-  - **什么时候定义**：表很大（通常是多 TB）、查询比预期慢或越来越慢、clustering depth 很大
-  - **怎么选列**：一般最多 3～4 列（或表达式）；按基数从低到高排；基数太低剪枝效果小，基数太高（如 UUID、纳秒级时间戳）也不适合直接用，可以用表达式降低基数
-  - **成本**：重新集群要消耗 credit；旧微分区被标记删除，但会留给 Time Travel 和 Fail-safe，所以存储费也会增加
+  - **Clustering key 定义**：表里明确指定的几列（或基于列的表达式），让数据集中放在相同的微分区 micro-partitions 里（"explicitly designated to co-locate the data in the table in the same micro-partitions"）。定义了 clustering key 的表叫 **clustered table**
+  - **好处**（对很大的表）：剪枝 pruning 跳过不符合过滤条件的数据，扫描更快；列的压缩效果比没聚类的表 tables with no clustering 好
+  - **哪些查询受益**：按 clustering key 过滤或排序的查询；排序包括 ORDER BY、GROUP BY 和部分 join（Q92）
+  - **什么时候定义**：查询比预期慢或越来越慢、clustering depth 很大
+  - **适合的表**（要同时满足）：表很大（通常几个 TB）；查询是 selective 的或要排序；大部分查询能用上同一个 key。查询多、变动少的表最划算（queried frequently and do not change frequently）。clustering key 不是所有表都适合（not intended for all tables），因为初次聚类 initially clustering 和之后维护都有成本
+  - **怎么选 key**：一般最多 3～4 列（或表达式）；优先选 selective 过滤最常用的列（如日期），其次是 join 列
+  - **基数**：要适中。太低（如布尔值）剪枝效果小；太高（如纳秒级时间戳）也不适合直接用，可以用表达式降低基数（如时间戳转成日期）。多列时按基数**从低到高**排
+  - **Reclustering**：DML 会让表的聚类程度变差 less clustered，需要定期重新聚类 reclustering：删掉受影响的行，再按 key 分组重新插入
+  - **成本**：重新聚类 reclustering 消耗 credit；旧微分区要留给 Time Travel 和 Fail-safe，所以存储费也会增加
 - ⭐⭐⭐ [Automatic Clustering](https://docs.snowflake.com/en/user-guide/tables-auto-reclustering)
-  - 给表定义 clustering key 后就自动开始，不用别的操作
-  - **Serverless**：消耗 credit，但不需要你提供仓库
-  - 只在重新集群有好处时才做，不是立刻做
-  - 暂停 / 恢复：`ALTER TABLE t1 SUSPEND RECLUSTER;` / `ALTER TABLE t1 RESUME RECLUSTER;`
-  - 克隆出来的表，Automatic Clustering 一开始是暂停状态（和 S9 克隆有关）
+  - **是什么**：Snowflake 自动管理 clustered table 重新聚类 reclustering 的服务，在后台持续进行。给表定义 clustering key 就自动开启，不用别的操作。Standard 版就有
+  - **Serverless**：消耗 credit，但不需要指定仓库；resource monitor 管不了这部分 credit
+  - **只在有好处时才做**：定义 key 后不一定马上开始重新聚类 reclustering
+  - **不阻塞 DML**（non-blocking DML）：重新聚类 reclustering 期间照常执行 DML
+  - **暂停 / 恢复**：可以随时暂停，暂停期间不产生费用；**克隆**出来的表一开始是暂停的，要手动恢复（和 S9 克隆有关）
 - ⭐⭐ [Optimizing storage](https://docs.snowflake.com/en/user-guide/performance-query-storage) — 在 Automatic Clustering、Search Optimization Service、Materialized View 之间怎么选，见 78 讲后面的对比表
 - 📝 [Q92](题库.md#q92) Clustering 受益场景
 - 📝 [Q66](题库.md#q66) Automatic Clustering
-  - 文档没有"storage performance"这个说法，而且 SOS、MV 也都被归在"存储优化"里。选 Automatic Clustering 的理由：只有它是把表本身的行按 key 物理重新分组（"the rows are physically grouped based on the clustering key"），SOS 和 MV 是另外建的数据结构或对象
+  - 表本身的数据怎么存
 
-- [ ] **77. Clustering & Pruning - Hands-on**
-  - 看一条查询剪枝好不好：Query Profile → TableScan operator → Statistics 面板的 **Partitions scanned** 和 **Partitions total**，扫描的比总数少得越多，剪枝越好（Q69）
-  - Q69 干扰项：`SYSTEM$CLUSTERING_INFORMATION` 看的是整张表的集群情况，不是某条查询实际扫了多少分区
+- [x] **77. Clustering & Pruning - Hands-on**
+  - 看一条查询剪枝 pruning 好不好：Query Profile → TableScan operator → Statistics 面板的 **Partitions scanned** 和 **Partitions total**，扫描的比总数少得越多，剪枝 pruning 越好（Q69）
+  - Q69 干扰项：`SYSTEM$CLUSTERING_INFORMATION` 看的是整张表的聚类情况 clustering information，不是某条查询实际扫了多少分区
 - 📝 [Q69](题库.md#q69) Query Profile 看剪枝（Query Profile 在 70 讲已介绍）
 
-### 搜索优化 Search Optimization Service（78 讲）
-- [ ] **78. Search Optimization Service**
+### Optimizing storage for performance③搜索优化 Search Optimization Service（78 讲）
+- [x] **78. Search Optimization Service**
 - ⭐⭐⭐ [Search Optimization Service](https://docs.snowflake.com/en/user-guide/search-optimization-service) — 需 **Enterprise 及以上**
-  - **适合**：大表上选择性很强的点查（selective point lookup）；还支持 LIKE / ILIKE / RLIKE 子串和正则、SEARCH / SEARCH_IP 文本搜索、VARIANT / OBJECT / ARRAY 半结构化数据的等值和 IN 等条件、GEOGRAPHY 地理空间函数
+  - **适合**：大表上选择性很强的点查（selective point lookup）；还支持子串和正则、半结构化数据、地理空间等查询
   - **Search access path（搜索访问路径）**：SOS 建立并维护的持久数据结构，记录表中各列的值可能出现在哪些微分区里（Q93）。访问路径完全建好之前，查询不会变快
-  - 开启：可以对整张表开，也可以只对指定列和方法（EQUALITY、SUBSTRING、GEO、FULL_TEXT）开，文档建议一般只对特定列开
+  - 开启：可以对整张表开，也可以只对指定列开，文档建议一般只对特定列开
   - 权限：开启要有表的 OWNERSHIP + 所在 schema 的 ADD SEARCH OPTIMIZATION；查询只要 SELECT
   - **成本**：存储（访问路径通常约为原表的 1/4）+ 计算（首次构建，加上数据变动后的维护，维护量大致和新增或修改的数据量成正比），按秒计费
-- ⭐⭐ [Queries that benefit from search optimization](https://docs.snowflake.com/en/user-guide/search-optimization/queries-that-benefit) — 高基数的标准：过滤用到的列里至少有一列约 10 万个不同值以上；不支持 MV、外部表、临时表，不支持 FLOAT、GEOMETRY 类型
-- ⭐ [Search optimization cost estimation](https://docs.snowflake.com/en/user-guide/search-optimization/cost-estimation)
+- ⭐⭐ [Queries that benefit from search optimization](https://docs.snowflake.com/en/user-guide/search-optimization/queries-that-benefit) — 高基数的标准：过滤用到的列里至少有一列约 10 万个不同值以上；不支持 MV、外部表、临时表
 - 📝 [Q72](题库.md#q72) Search Optimization Service（Clustering 不对：基数很高的列不适合直接做 clustering key）
 - 📝 [Q93](题库.md#q93) SOS Search Access Path
 
 **Clustering / SOS / MV 怎么选**（[Optimizing storage for performance](https://docs.snowflake.com/en/user-guide/performance-query-storage)）
 
-| | Automatic Clustering | Search Optimization | Materialized View |
+**一句话记**：Automatic Clustering 重排数据 → **少扫微分区**；SOS 另建 search access path → **少扫微分区**；MV 结果提前算好 → **少算**（MV 本身也存在微分区里，也能有自己的 clustering key，只是加速不靠剪枝）
+
+| | Automatic Clustering 自动聚类 | Search Optimization | Materialized View |
 |---|---|---|---|
+| 做法 | 重排表本身的数据，不另建存储。即把相似数据存在一起，生成新的微分区 | 另建 search access path。即建优化过的数据结构 | 另存预先算好的结果 |
 | 适合 | 按 cluster key 列过滤；**范围查询、不等式过滤** | 只返回少量行的**点查**（返回行多就改用 clustering）；子串 / 正则、半结构化字段、地理空间 | 频繁的重计算（聚合、分析半结构化数据）；查外部表 |
-| 做法 | 重排表本身的数据，不另建存储 | 另建 search access path | 另存预先算好的结果 |
 | 额外存储 | 基本没有（只可能多出 Fail-safe 存储） | 有 | 有 |
 | 版本 | **Standard** 就有 | Enterprise+ | Enterprise+ |
 | 个数 | 一张表只能有一个 cluster key | — | 可以建多个 MV，各自有 cluster key |
 
-- 可以在同一张表上组合使用；但给有集群的表再加 SOS 或 MV，重新集群会带动它们的维护，成本会更高
+- 可以在同一张表上组合使用；但给已经聚类的表 clustered table 再加 SOS 或 MV，重新聚类 reclustering 会带动它们的维护，成本会更高
 - 几种都可能有用时，文档建议先从 Automatic Clustering 或 SOS 开始；Automatic Clustering 范围最广，适合很多查询都按同几列过滤、join 或聚合
 
 - [ ] **小测试4: Performance Concepts: Query Optimization Quiz**
