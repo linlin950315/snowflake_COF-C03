@@ -155,7 +155,7 @@ Snowflake 从高到低分三层：
   - Standard Stream 用来记录对表的增删改
   - Append-only：可建在标准表、(dynamic table、Snowflake 管理的 Iceberg 表、视图上)只记录新增行
   - 地理空间数据（geospatial）：Standard stream 取不到变更数据，建议用 append-only stream
-  - Insert-only：，只记录新增。建在 external tables、externally managed Iceberg tables（及无分区列的 Delta Direct 表）上
+  - Insert-only：，只记录新增。建在 external tables、externally managed Iceberg tables 上
 - ⭐⭐⭐ [Tasks](https://docs.snowflake.com/en/user-guide/tasks-intro) — 定时、DAG、serverless 任务
 - 📝 [Q55](题库.md#q55) Stream 特性/失效
 - 📝 [Q56](题库.md#q56) Insert-only Stream（还需 S2-14）
@@ -168,7 +168,7 @@ Snowflake 从高到低分三层：
 - ⭐⭐⭐ [Refresh modes](https://docs.snowflake.com/en/user-guide/dynamic-tables/refresh-modes) — 全量 vs 增量刷新
   - 笔记：创建时的几个关键参数
     - `TARGET_LAG`：数据允许落后源表的最大时长（如 `'1 minute'`、`'1 hour'`），或 `DOWNSTREAM`（由下游依赖它的 DT 的 lag 决定刷新节奏）。
-    - `REFRESH_MODE`（官网现有 AUTO / FULL / INCREMENTAL / ADAPTIVE / CUSTOM_INCREMENTAL；ADAPTIVE 默认增量，成本过高时自动重建）：
+    - `REFRESH_MODE`（官网新增的 ADAPTIVE、CUSTOM_INCREMENTAL 2026-07 才 GA，不考）：
       - `AUTO`（默认）：创建时 Snowflake 评估一次，选定 INCREMENTAL 或 FULL，之后锁定不再变化；不支持增量的查询会选 FULL。
       - `INCREMENTAL`：只处理源表变更的部分，**更高效（more efficient）**；查询不支持增量时创建报错。
       - `FULL`：每次刷新都重新计算整个查询结果。
@@ -222,9 +222,9 @@ Snowflake 从高到低分三层：
 | 功能 | 一句话定义 | 文档里的关键事实 / 注意 |
 |---|---|---|
 | **Snowpark** | 在 Snowflake 内大规模查询和处理数据的库（DataFrame API） | 支持 **Java、Python、Scala** 三种语言；计算全在 Snowflake 内完成，无需另建集群 cluster；惰性执行，调用 `collect()` 等 action 时才发送 SQL |
-| **Snowflake Notebooks** | Snowsight 里统一的开发界面，单元格式环境，可写 Python、SQL、Markdown | 单元格类型：SQL / Python / Markdown；SQL 和 Snowpark 查询始终在 warehouse 上运行；⚠️ 文档已把原版改名 **Legacy Notebooks**，新一代是 Notebooks in Workspaces |
+| **Snowflake Notebooks** | Snowsight 里统一的开发界面，单元格式环境，可写 Python、SQL、Markdown | 单元格类型：SQL / Python / Markdown；SQL 和 Snowpark 查询始终在 warehouse 上运行；新一代 Notebooks in Workspaces 2026-02 才 GA，不考 |
 | **Streamlit in Snowflake** | 帮开发者在 Snowflake 上安全地构建、部署、分享 Streamlit 应用 | Streamlit 本身是开源 Python 库；底层计算和存储由 Snowflake 管理；代码存在 Snowflake 对象里，用 RBAC 控制访问 |
-| **Cortex AI Functions (AISQL)** | 用 SQL（也可用 Python）直接调用 LLM，对文本和图片做非结构化分析 | 需要 `USE AI FUNCTIONS` 权限 + `CORTEX_USER` 或 `AI_FUNCTIONS_USER` 数据库角色；为吞吐量优化，适合批处理；旧的 `SNOWFLAKE.CORTEX.*` 函数是旧名 |
+| **Cortex AI Functions (AISQL)** | 用 SQL（也可用 Python）直接调用 LLM，对文本和图片做非结构化分析 | 需要 `SNOWFLAKE.CORTEX_USER` 数据库角色；为吞吐量优化，适合批处理；旧的 `SNOWFLAKE.CORTEX.*` 函数是旧名 |
 | **Document AI / Cortex AI Functions: Documents** | 以 Cortex AI 函数形式提供的文档智能：解析文档、提取结构化信息、分类文档 | 核心函数：`AI_PARSE_DOCUMENT`（解析，保留版面）、`AI_EXTRACT`（按 schema 提取）、`AI_CLASSIFY`（分类）；原 Document AI 链接现在指向这一页 |
 | **ML Functions** | 用机器学习给数据提供自动预测和洞察，无需 ML 专业知识 | 文档列出四个：**Forecasting**（预测时间序列未来值）、**Anomaly Detection**（标出异常值）、**Classification**（把行分到两个或多个类别）、**Top Insights**（找出对指标有意外影响的维度和值）；训练出的模型实例会产生存储费用 |
 | **Cortex Search** | 对 Snowflake 数据做低延迟、高质量的"模糊"搜索 | 混合搜索：向量搜索 + 关键词搜索 + 语义重排；用 `CREATE CORTEX SEARCH SERVICE` 创建；常用于 RAG |
@@ -257,7 +257,7 @@ Snowflake 从高到低分三层：
 
 ### Cortex AI（35～36 讲）
 - [ ] **35. Snowflake Cortex: AISQL, Copilot & Document AI [COF-C03]**（Copilot 不在考试说明里，跳过）
-- ⭐⭐⭐ [Cortex AI Functions (AISQL)](https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql) — 官网现用 AI_ 前缀：AI_COMPLETE / AI_SUMMARIZE / AI_SENTIMENT / AI_TRANSLATE / AI_EXTRACT / AI_CLASSIFY / AI_FILTER 等（旧名 COMPLETE、SUMMARIZE 等是 SNOWFLAKE.CORTEX.* 旧函数，考试可能用旧名），直接在 SQL 里调 LLM，无需自建模型
+- ⭐⭐⭐ [Cortex AI Functions (AISQL)](https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql) — 官网现用 AI_ 前缀：AI_COMPLETE / AI_SENTIMENT / AI_TRANSLATE / AI_EXTRACT / AI_CLASSIFY 等（旧名 COMPLETE、SUMMARIZE 等是 SNOWFLAKE.CORTEX.* 旧函数，考试可能用旧名；AI_FILTER 2026-01 才 GA，不考），直接在 SQL 里调 LLM，无需自建模型
 - ⭐⭐ [Document AI](https://docs.snowflake.com/en/user-guide/snowflake-cortex/document-ai/overview) — 从文档提取结构化信息（此链接现重定向到 Cortex AI Documents 页，官网主推 AI_EXTRACT 提取文档信息）
 - ⭐⭐ [ML Functions](https://docs.snowflake.com/en/guides-overview-ml-functions) — Forecasting、Anomaly Detection、Top Insights（归到本讲为推测）
 - 📝 [Q14](题库.md#q14) ML Functions（Top Insights）
@@ -336,16 +336,15 @@ Snowflake 从高到低分三层：
 |---|---|---|
 | **Authentication Policy** | 控制客户端或用户**怎么认证**的策略 | 可设：允许的认证方式、客户端类型、MFA 要求、安全集成；默认全部允许；可设在账号或用户上，**用户级覆盖账号级**；`CLIENT_TYPES` 只是尽力而为，不能当唯一安全边界 |
 | **MFA** | 密码之外再加一个验证因子，面向**使用密码的真人用户** | 支持：**Passkey、Authenticator App（TOTP）、Duo**；用户自己注册；管理员用 Authentication Policy 的 `MFA_ENROLLMENT = REQUIRED` 强制；服务账号不能用 MFA，要用别的认证方式 |
-| **Federated Auth / SSO** | 由外部 IdP 做认证，Snowflake 是服务提供方（SP） | 支持 **SAML 2.0** 和 **OIDC**；Okta、Entra ID 有原生支持；SSO 用户默认不要求 MFA，依赖 IdP |
+| **Federated Auth / SSO** | 由外部 IdP 做认证，Snowflake 是服务提供方（SP） | 支持 **SAML 2.0**（OIDC 方式还是预览，不考）；Okta、Entra ID 有原生支持；SSO 用户默认不要求 MFA，依赖 IdP |
 | **Key-pair Authentication** | 用 RSA 公私钥对代替密码认证，公钥存在用户上 | 最小 2048 位 RSA；私钥建议加密（推荐 AES-256-CBC），口令只保护本地私钥、不发给 Snowflake；适合脚本、自动化 |
-| **密钥轮换** | 换新密钥而不中断连接 | 老方式：`RSA_PUBLIC_KEY` 和 `RSA_PUBLIC_KEY_2` 两个槽位，先设空的那个，客户端换新私钥后再清掉旧的；推荐的 named key pair 用 `ROTATE KEY PAIR`，旧钥默认再有效 24 小时 |
+| **密钥轮换** | 换新密钥而不中断连接 | `RSA_PUBLIC_KEY` 和 `RSA_PUBLIC_KEY_2` 两个槽位，先设空的那个，客户端换新私钥后再清掉旧的（官网新加的 named key pair / `ROTATE KEY PAIR` 2026-07 才发布，不考） |
 | **OAuth** | 客户端通过安全集成拿访问令牌 | **Snowflake OAuth**（`TYPE = OAUTH`，需要浏览器）；**External OAuth**（`TYPE = EXTERNAL_OAUTH`，适合程序化客户端） |
 
 **认证检查顺序：** 网络策略 → 认证策略 → 密码策略 → 会话策略。网络策略一旦拦截，后面不会再执行。
 
 **易混对比：**
 - **MFA** 面向真人；**Key-pair** 面向服务账号和自动化
-- **SAML** 用 X.509 证书和 XML；**OIDC** 用 client ID/secret 和 JWT
 - 为什么加密私钥：私钥文件泄露后，没有口令就不能直接冒用
 
 📝 本模块的题：[Q32](题库.md#q32)、[Q40](题库.md#q40)、[Q106](题库.md#q106)、[Q108](题库.md#q108)
@@ -468,7 +467,7 @@ Snowflake 从高到低分三层：
 - [ ] **46. Multi-factor Authentication (MFA) - Hands-on**（实操；MFA 文档同上，不用另读）
 
 - [x] **47. Federated Authentication**
-- ⭐⭐⭐ [Federated authentication & SSO](https://docs.snowflake.com/en/user-guide/admin-security-fed-auth-overview) — IdP + Snowflake 作为 SP；支持 SAML 2.0 和 OpenID Connect（OIDC）；部分厂商（如 Okta、ADFS）有原生支持
+- ⭐⭐⭐ [Federated authentication & SSO](https://docs.snowflake.com/en/user-guide/admin-security-fed-auth-overview) — IdP + Snowflake 作为 SP；支持 SAML 2.0（OIDC 方式还是预览，不考）；部分厂商（如 Okta、ADFS）有原生支持
 - ⭐ [Configuring Snowflake to use federated authentication](https://docs.snowflake.com/en/user-guide/admin-security-fed-auth-use)
 
 - [ ] **48. Key Pair Authentication, OAuth & SCIM**（SCIM 不在考试说明里，跳过）
@@ -481,7 +480,7 @@ Snowflake 从高到低分三层：
 ### 网络与加密 Network Policies & Encryption（49～50 讲）
 - [x] **49. Network Policies**
 - ⭐⭐⭐ [Network policies](https://docs.snowflake.com/en/user-guide/network-policies) — 控制谁能访问 Snowflake 服务和 internal stage；allowed 列表 / blocked 列表，同一地址两边都有时 blocked 优先；可应用到账号、security integration、用户，越具体的优先（**integration > 用户 > 账号**，具体的覆盖宽泛的，不合并）；network rule 比旧的 ALLOWED_IP_LIST 更灵活
-- ⭐⭐ [Network rules](https://docs.snowflake.com/en/user-guide/network-rules) — 把相关网络标识（IPv4/IPv6、AWS VPCE 等）分组，加入 network policy 的 allowed/blocked 列表（也用于出站网络访问）
+- ⭐⭐ [Network rules](https://docs.snowflake.com/en/user-guide/network-rules) — 把相关网络标识（IP 地址、AWS VPCE 等）分组，加入 network policy 的 allowed/blocked 列表（也用于出站网络访问）
 - 📝 [Q34](题库.md#q34) Network Rules / Network Policies
 
 - [x] **50. Data Encryption**（已勾选）
@@ -591,7 +590,7 @@ Snowflake 从高到低分三层：
   | **周期** | 可以选 Daily / Weekly / Monthly / Yearly / Never，也能自定义起止时间 | **只有月度**，每月 1 日 00:00 UTC 重置 |
   | **额度单位** | Credit quota | 每月 spending limit（以 credit 计） |
   | **触发方式** | 按**实际已用量**达到阈值触发（例如用到 80%、100%） | 按**预测值（projected/forecast）**判断，预计会超支时提前通知 |
-  | **能做的动作** | Notify；Notify & Suspend（等正在跑的查询完成后挂起）；Notify & Suspend Immediately（取消正在跑的查询并挂起）。**能直接挂起仓库** | 主要是**通知**：邮件、云消息队列（SNS / Event Grid / Pub/Sub）、Webhook（Slack / Teams 等）；也可以触发存储过程做自定义动作 |
+  | **能做的动作** | Notify；Notify & Suspend（等正在跑的查询完成后挂起）；Notify & Suspend Immediately（取消正在跑的查询并挂起）。**能直接挂起仓库** | 主要是**通知**：邮件、云消息队列（SNS / Event Grid / Pub/Sub）、Webhook（Slack / Teams 等）（官网新加的「调用存储过程做自定义动作」2026-02 才发布，不考） |
   | **谁能创建** | 只有 **ACCOUNTADMIN**（可以把 MONITOR / MODIFY 权限授给其他角色） | Custom budget 可以由拥有相应权限的非 ACCOUNTADMIN 角色创建 |
   | **自身成本** | 不额外收费 | 本身会消耗少量 serverless credit |
 
@@ -632,11 +631,12 @@ Snowflake 从高到低分三层：
 - 📝 [Q83](题库.md#q83) MIN/MAX_CLUSTER_COUNT
 
 - [x] **67. Warehouse Generation [COF-C03]**
-- ⭐⭐ [Gen2 standard warehouses](https://docs.snowflake.com/en/user-guide/warehouses-gen2) — Gen2 是标准仓库的升级版（更快的硬件 + DELETE/UPDATE/MERGE、表扫描优化）；`GENERATION = '1'/'2'` 设置，不写默认 Gen2；Gen1 ⇄ Gen2 可用 ALTER WAREHOUSE 互转；仅标准仓库，不适用 Snowpark-optimized；新建 Gen2 默认开启 QAS（Gen1 改成 Gen2 不会自动开）；Snowsight 暂不支持，需用 SQL
+- ⭐⭐ [Gen2 standard warehouses](https://docs.snowflake.com/en/user-guide/warehouses-gen2) — Gen2 是标准仓库的升级版（更快的硬件 + DELETE/UPDATE/MERGE、表扫描优化）；Gen1 ⇄ Gen2 可用 ALTER WAREHOUSE 互转；仅标准仓库，不适用 Snowpark-optimized
+  - 官网现在写的「不指定就默认 Gen2」「新建仓库默认开启 QAS」都是 2026-06 起的行为变更，GA 不满 6 个月，不考
 
 - [x] **68. Snowpark Optimized Warehouses [COF-C03]**
 - ⭐⭐ [Snowpark-optimized warehouses](https://docs.snowflake.com/en/user-guide/warehouses-snowpark-optimized) — 单节点内存更大（默认是标准仓库的 16 倍），适合 ML 训练等内存密集型 Snowpark 工作负载，或依赖特定 CPU 架构（x86）的负载
-  - `RESOURCE_CONSTRAINT`是对内存和CPU架构做进一步控制：MEMORY_1X（16GB，最小 XS）/ **MEMORY_16X（256GB，默认，最小 M）** / MEMORY_64X（1TB，最小 L，仅 AWS 预览）；每种都有 `_x86` 版本
+  - `RESOURCE_CONSTRAINT`是对内存和CPU架构做进一步控制：MEMORY_1X（16GB，最小 XS）/ **MEMORY_16X（256GB，默认，最小 M）**；每种都有 `_x86` 版本（MEMORY_64X 还是预览，不考）
   - 创建和恢复比标准仓库慢
   - ❌ **S5 小测试 Q5**：和标准仓库的区别 = **More memory**（每个节点内存更大）。不是更便宜（Service Consumption Table：默认 MEMORY_16X 是同尺寸 Gen1 标准仓库的 1.5 倍，M 是 6 对 4；MEMORY_1X 和标准仓库一样），不是 SQL 更快，也不是并发更高（并发靠多集群 multi-cluster）
 
@@ -644,7 +644,6 @@ Snowflake 从高到低分三层：
 - [x] **69. Query Acceleration Service (QAS)**
 - ⭐⭐⭐ [Query Acceleration Service](https://docs.snowflake.com/en/user-guide/query-acceleration-service) — 给单个很耗资源的查询临时加算力。把部分扫描、过滤卸载到 serverless 计算，减轻离群查询（outlier）影响
   - 适合：大扫描 + 选择性过滤（selective filter）/ 聚合（aggregation）；大扫描 + 插入/复制大量新行（INSERT、COPY）（Q63）
-  - 新建的 Gen2 标准仓库、多集群仓库 multi-cluster warehouse 默认开启 QAS
   - 常见不适用：分区（partitions）太少、过滤选择性不够、GROUP BY 基数过高、阻止加速的 LIMIT 子句（LIMIT clause，系统自动判断）、SEQ/RANDOM 等非确定性函数
   - `ENABLE_QUERY_ACCELERATION = TRUE`；`QUERY_ACCELERATION_MAX_SCALE_FACTOR`：仓库大小倍数，默认 8，0 = 无上限
   - Enterprise+；按秒计 serverless credit，与仓库分开计费
@@ -807,7 +806,7 @@ Snowflake 从高到低分三层：
   - **该建 MV 而不是普通视图**：结果不常变 + 经常被用 + 查询很耗资源（三条都满足）
   - **该用普通视图**（任一条成立）：结果经常变；结果不常用（相对变化的频率）；查询不耗资源，重跑不贵
   - **限制**（文档说是 current limitations，以后可能放宽）
-    - 只能查**一张表**，不能 join（包括 self-join）
+    - 只能查**一张表**，不能 join（包括 self-join）。❌ **S6 小测试 Q2**：MV 定义里最多引用 **1** 张表（选 Unlimited 是把它当成普通视图了）
     - **不能查**另一个 materialized view 或普通视图（non-materialized view）；外部表可以查，而且是适合场景
     - **定义里不能有**：UDF、window functions、HAVING、ORDER BY、LIMIT 等
     - 函数必须是确定性的（deterministic），比如不能用 CURRENT_TIMESTAMP
@@ -837,7 +836,10 @@ Snowflake 从高到低分三层：
   - **Pruning（剪枝）**：查询时根据元数据跳过不需要的微分区 micro-partitions
   - **微分区和聚类的关系**：微分区是存数据的单位；聚类 data clustering 说的是相近的值是不是集中在少数几个微分区里
     - 微分区按数据插入/加载的顺序自动切分（"using the ordering of the data as it is inserted/loaded"）。数据通常本来就按日期、地区这类自然维度有序（natural dimensions），按这个顺序加载，聚类自然就好
+      - ❌ **S6 小测试 Q3**：natural clustering = **数据在微分区之间的分布**（distribution of data among micro-partitions），由加载顺序决定。不是微分区大小、加载频率，也不是一个值在一个微分区里出现几次
     - 加载时每个微分区都会记下聚类元数据 clustering metadata，查询时靠它剪枝 pruning。聚类好 → 每个微分区的值范围窄、互相重叠少 → 能跳过的微分区多
+      - Snowflake 按**每张表**维护的聚类元数据（"clustering metadata for the micro-partitions in a table"）：微分区总数、互相重叠的微分区数、重叠深度
+      - ❌❌ **S6 小测试 Q4**（两次都错）：**不维护**「跨表 across tables 的平均重叠」。聚类元数据都是一张表内部的，看到 across tables 就排除
     - 乱序加载或 DML 多了，相近的值会散到很多微分区，重叠变多 → clustering depth 变大、剪枝变差 → 这时才考虑定义 clustering key（76 讲）
   - **Clustering depth**：指定列上重叠微分区 overlapping micro-partitions 的平均深度（≥1）。**越小越好**：重叠少，剪枝效率高；空表为 0；完全没有重叠叫 constant state（Q80）
     - 可以直接理解成：**查一个值，平均要扫几个微分区**。所以越小越好
@@ -852,10 +854,12 @@ Snowflake 从高到低分三层：
 - [x] **76. Automatic Clustering**
 - ⭐⭐⭐ [Clustering Keys & Clustered Tables](https://docs.snowflake.com/en/user-guide/tables-clustering-keys)
   - **Clustering key 定义**：表里明确指定的几列（或基于列的表达式），让数据集中放在相同的微分区 micro-partitions 里（"explicitly designated to co-locate the data in the table in the same micro-partitions"）。定义了 clustering key 的表叫 **clustered table**
+    - ❌ **S6 小测试 Q7**：可以是**一列或多列 / 表达式**（"one or more table columns/expressions"）。手动按关键列排序再重新插入又麻烦又贵，定义 clustering key 后由 Snowflake 自动做
   - **好处**（对很大的表）：剪枝 pruning 跳过不符合过滤条件的数据，扫描更快；列的压缩效果比没聚类的表 tables with no clustering 好
   - **哪些查询受益**：按 clustering key 过滤或排序的查询；排序包括 ORDER BY、GROUP BY 和部分 join（Q92）
   - **什么时候定义**：查询比预期慢或越来越慢、clustering depth 很大
   - **适合的表**（要同时满足）：表很大（通常几个 TB）；查询是 selective 的或要排序；大部分查询能用上同一个 key。查询多、变动少的表最划算（queried frequently and do not change frequently）。clustering key 不是所有表都适合（not intended for all tables），因为初次聚类 initially clustering 和之后维护都有成本
+    - ❌ **S6 小测试 Q6**：课程说推荐用于 **1TB 以上**的表（文档写的是 multiple terabytes，按数据量算，不按行数）
   - **怎么选 key**：一般最多 3～4 列（或表达式）；优先选 selective 过滤最常用的列（如日期），其次是 join 列
   - **基数**：要适中。太低（如布尔值）剪枝效果小；太高（如纳秒级时间戳）也不适合直接用，可以用表达式降低基数（如时间戳转成日期）。多列时按基数**从低到高**排
   - **Reclustering**：DML 会让表的聚类程度变差 less clustered，需要定期重新聚类 reclustering：删掉受影响的行，再按 key 分组重新插入
@@ -903,7 +907,7 @@ Snowflake 从高到低分三层：
 - 可以在同一张表上组合使用；但给已经聚类的表 clustered table 再加 SOS 或 MV，重新聚类 reclustering 会带动它们的维护，成本会更高
 - 几种都可能有用时，文档建议先从 Automatic Clustering 或 SOS 开始；Automatic Clustering 范围最广，适合很多查询都按同几列过滤、join 或聚合
 
-- [ ] **小测试4: Performance Concepts: Query Optimization Quiz**
+- [x] **小测试4: Performance Concepts: Query Optimization Quiz**（10 题，题目和解析在 [小测试.md](小测试.md)）：第一次 5/10（S5 是 4/10）。错的 Q2 / Q3 / Q4 / Q6 / Q7 已在 74 / 75 / 76 讲标 ❌；第二次（12-02）Q4 又错，标 ❌❌
 
 ## セクション7: Data Loading & Unloading
 
