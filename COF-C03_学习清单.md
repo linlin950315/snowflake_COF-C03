@@ -38,9 +38,11 @@
 
 Snowflake 从高到低分三层：
 
-- **Cloud Services Layer（服务层）**：最上层，管理云服务、安全认证、元数据
-- **Query Processing Layer（查询处理层 / 虚拟仓库层）**：中间层，负责计算与查询执行。特点：可动态（dynamically）resize；各虚拟仓库相互隔离，互不影响；每个仓库可单独配置大小；支持自动挂起（auto-suspend）与自动恢复（auto-resume）
-- **Storage Layer（存储层）**：最下层，可存储多种数据类型（结构化、半结构化、非结构化）
+- **Cloud Services Layer（服务层）**：最上层。认证与访问控制、**元数据管理** Metadata management（含 `SNOWFLAKE` 库、Information Schema）、**查询解析与优化** Query parsing and optimization、基础设施管理
+- **Query Processing Layer（查询处理层 / 虚拟仓库 virtual warehouse）**：中间层，负责计算与查询执行。特点：可动态（dynamically）resize；各虚拟仓库 virtual warehouse 相互隔离，互不影响；每个仓库可单独配置大小；支持自动挂起（auto-suspend）与自动恢复（auto-resume）
+  - 仓库在 session 里提供 CPU、内存、临时存储（CPU, memory, and temporary storage），用来执行：SELECT 查询；DML（INSERT / UPDATE / DELETE）；加载数据（`COPY INTO <table>`）；卸载数据（`COPY INTO <location>`）
+- **Storage Layer（存储层）**：最下层，存数据本身；列式压缩；结构化、半结构化、非结构化都能存；怎么存由 Snowflake 自动处理，用户不用管
+  - ⚠️ 元数据描述 Storage 里的数据，但归 **Cloud Services** 管
 
 - [x] **6. What is Snowflake? ／ 7. Multi-cluster Shared Data Architecture ／ 10. Services Layer Overview**
 - ⭐⭐⭐ [Key Concepts & Architecture](https://docs.snowflake.com/en/user-guide/intro-key-concepts) — 三层架构、存算分离、shared-disk + shared-nothing
@@ -50,10 +52,12 @@ Snowflake 从高到低分三层：
 
 - [x] **8. Storage Layer Overview**
 - ⭐⭐⭐ [Micro-partitions & Data Clustering](https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions) — 列式存储、微分区 50～500MB（未压缩）
+  - 微分区 micro-partitions 由 Snowflake 自动划分（derived automatically），用户不能定义，也不能改大小
+  - 不可变（immutable）：写好后不再修改。INSERT / UPDATE / DELETE 都是写新的微分区，只重写受影响的那几个；旧的留给 Time Travel 和 Fail-safe。速记：**只换不改**
 - 📝 [Q91](题库.md#q91) 微分区元数据（还需 S6-75 Clustering）
 
 - [x] **9. Query Processing Layer Overview**
-- ⭐⭐⭐ [Overview of Warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview) — 虚拟仓库就是计算层（セクション5 会细讲）
+- ⭐⭐⭐ [Overview of Warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview) — 虚拟仓库 virtual warehouse 就是计算层（セクション5 会细讲）
 - 📝 [Q13](题库.md#q13) Query Processing 层特征
 
 ### 版本与对象模型 Snowflake Editions / Databases, Tables & Views（11～17 讲）
@@ -136,7 +140,12 @@ Snowflake 从高到低分三层：
 
 ### 函数与过程 User-defined Functions & Stored Procedures（21～24 讲）
 - [x] **21. User Defined Functions (UDFs)**
-- ⭐⭐⭐ [UDF Overview](https://docs.snowflake.com/en/developer-guide/udf/udf-overview) — SQL / JavaScript / Python / Java / Scala，标量 vs 表函数（UDTF）
+- ⭐⭐⭐ [UDF Overview](https://docs.snowflake.com/en/developer-guide/udf/udf-overview) — 用来做内置函数（system-defined functions）做不到的操作，调用方式和内置函数一样
+  - Handler 语言：SQL、JavaScript、Python、Java、Scala
+  - **UDF（标量函数 scalar function）**：每个输入行返回一行，结果是单个值
+  - **UDTF（user-defined table function，表函数）**：每个输入行返回一个表格结果（tabular value）；在 FROM 子句里用 `TABLE(...)` 调用；Scala 不支持
+  - **UDAF（user-defined aggregate function，聚合函数）**：对多行做计算（sum、average、counting 等），只有 Python 支持
+  - UDF 里的 SQL 只能做查询，不能执行 DML / DDL（这些要用存储过程，见 22 讲）
 - ⭐⭐⭐ [SQL UDF 介绍](https://docs.snowflake.com/en/developer-guide/udf/sql/udf-sql-introduction) — SQL UDF 引用（reference）的 schema 对象：表（table）、视图（view）、其他函数（other function）
 - 📝 [Q67](题库.md#q67) UDF 可引用的对象（还需 S2-15）
 
@@ -181,7 +190,7 @@ Snowflake 从高到低分三层：
 ### 工具与连接 Connecting to Snowflake（27～30 讲）
 - [x] **27. SnowSQL - Hands-on**
 - ⭐⭐ [SnowSQL](https://docs.snowflake.com/en/user-guide/snowsql)
-- ⭐ [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index) — 新一代命令行工具
+- ⭐ [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index) — 新一代命令行工具；可安装在 Linux / macOS / Windows
 - 📝 [Q1](题库.md#q1) Snowflake CLI vs SnowSQL
   - **SnowSQL**：传统 SQL 客户端，侧重**执行操作**；Q9 用途是**加载和卸载数据**（B）；典型用途：跑 SQL、批量脚本、PUT/GET、COPY 数据加载和卸载；状态：逐步被取代（补充）
   - **Snowflake CLI（`snow`）**：新一代开发者工具，侧重**管理和部署应用**；Q1 主要用于**管理工作负载和应用**（B）；典型用途：开发和部署 Native Apps、Streamlit、Snowpark、Notebook 等，也可以跑 SQL；状态：官方主推的新工具
@@ -216,6 +225,7 @@ Snowflake 从高到低分三层：
 ## セクション3: Snowflake AI Data Cloud Features and Architecture (AI Features)
 
 按课程每一讲对应官方文档（32～37 讲）。
+
 
 ### 📌 一句话定义速记（依据官方文档，2026-11 核对）
 
@@ -546,8 +556,8 @@ Snowflake 从高到低分三层：
 - [x] **59. Performance Concepts: Virtual Warehouses Introduction**（章节介绍，无需文档）
 
 - [x] **60. Virtual Warehouse Overview**
-- ⭐⭐⭐ [Overview of Warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview) — 虚拟仓库 = 计算层；尺寸、auto-suspend / auto-resume
-  - ❌ **S5 小测试 Q1**：虚拟仓库 = 一个或多个计算节点的**命名抽象**（named abstraction for one or more compute nodes）。干扰项「用户自己搭建和维护的节点集群 cluster of compute nodes」错在后半句：节点由 Snowflake 全托管。也不是存储层，不是 schema 的归组（那是 database）
+- ⭐⭐⭐ [Overview of Warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview) — 虚拟仓库 virtual warehouse = 计算层；尺寸、auto-suspend / auto-resume
+  - ❌ **S5 小测试 Q1**：虚拟仓库 virtual warehouse = 一个或多个计算节点的**命名抽象**（named abstraction for one or more compute nodes）。干扰项「用户自己搭建和维护的节点集群 cluster of compute nodes」错在后半句：节点由 Snowflake 全托管。也不是存储层，不是 schema 的归组（那是 database）
 
 - [x] **61. Virtual Warehouse Sizing and Billing**
 - ⭐⭐⭐ [Warehouse sizes & credit usage](https://docs.snowflake.com/en/user-guide/warehouses-overview#warehouse-size) — 每升一档 credit 翻倍；按秒计费，每次启动最少 60 秒
@@ -607,6 +617,7 @@ Snowflake 从高到低分三层：
 ### 扩展与新仓库类型 Multi-cluster / Gen2 / Snowpark-optimized Warehouses（66～68 讲）
 - [x] **66. Multi-cluster Warehouses**
 - ⭐⭐⭐ [Multi-cluster Warehouses](https://docs.snowflake.com/en/user-guide/warehouses-multicluster) — 需 Enterprise 及以上
+  - 用途：提升并发 concurrency（并发用户和查询多、出现排队）；单条慢查询、数据加载靠加大仓库
 
   | 项目 | 选项 | 说明 |
   |---|---|---|
@@ -760,7 +771,7 @@ Snowflake 从高到低分三层：
   | **元数据（课程和考试说明都叫 Metadata cache）** | 微分区（micro-partition）元数据：range of values（每列值的范围）、number of distinct values（不同值的个数）、properties for optimization and efficient query processing（用于优化和高效查询的其他属性） | 一直可用 | `SELECT COUNT(*)` 直接由元数据算出，Query Profile 显示 **Metadata-based Result** operator，不经过仓库（Q89） |
   | **Result cache**（Persisted query results） | 查询结果（有严格的复用条件） | 保留 24 小时；每被复用一次就重新计 24 小时，最长到首次执行后 31 天；基础数据一变就不能再用 | Q87 / Q109 |
 
-  **Query Processing 层**（计算层 / 虚拟仓库）
+  **Query Processing 层**（计算层 / 虚拟仓库 virtual warehouse）
 
   | 缓存 | 存什么 | 有效期 / 失效 | 题 |
   |---|---|---|---|
@@ -832,6 +843,8 @@ Snowflake 从高到低分三层：
 - [x] **75. Clustering 聚类**
 - ⭐⭐⭐ [Micro-partitions & Data Clustering](https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions)
   - **微分区 Micro-partitions**：每个 50～500 MB（未压缩），列式存储，各列分开存
+    - 自动划分，用户不能定义、不能改大小；不可变（immutable），数据修改时只重写受影响的微分区，旧的留给 Time Travel 和 Fail-safe（S2-8）
+    - 别和重新聚类 reclustering 混：两者都是生成新的微分区替换旧的。数据修改是因为内容变了；reclustering 是按 clustering key 把相似数据重排到一起，为了改善剪枝 pruning（76 讲）
   - **每个微分区 micro-partition 存的元数据**：每列值的范围（range of values）、不同值的个数（number of distinct values），以及其他用于优化的属性（Q91）
   - **Pruning（剪枝）**：查询时根据元数据跳过不需要的微分区 micro-partitions
   - **微分区和聚类的关系**：微分区是存数据的单位；聚类 data clustering 说的是相近的值是不是集中在少数几个微分区里
