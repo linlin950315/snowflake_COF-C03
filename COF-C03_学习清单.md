@@ -108,7 +108,7 @@ Snowflake 从高到低分三层：
 
 - [x] **16. Update: Worksheets vs. Workspaces**
 - ⭐⭐ [Snowsight](https://docs.snowflake.com/en/user-guide/ui-snowsight)
-- ⭐ [Worksheets](https://docs.snowflake.com/en/user-guide/ui-snowsight-worksheets) — 官网：Legacy Worksheets 计划于 2026-06-22 从 Snowsight 移除，由 Workspaces 取代
+- ⭐ [Worksheets](https://docs.snowflake.com/en/user-guide/ui-snowsight-worksheets)
 - ⭐ [Workspaces](https://docs.snowflake.com/en/user-guide/ui-snowsight/workspaces)
 - 📝 [Q7](题库.md#q7) 可写入 Git 仓库的功能（还需 S2-29）
 
@@ -198,7 +198,6 @@ Snowflake 从高到低分三层：
 - 📝 [Q9](题库.md#q9) SnowSQL 用途
 - 📝 [Q17](题库.md#q17) CLI 连接配置优先级（环境变量 > config.toml）
   - 优先级从高到低：**命令行参数 command-line arguments（如 `--role`）> 环境变量 environment variables（如 `SNOWFLAKE_ROLE`）> config.toml**
-  - 官网补充（Snowflake CLI 的 Managing connections 页）：① 命令行参数 > ② 覆盖特定 config.toml 参数的环境变量（形如 `SNOWFLAKE_CONNECTIONS_<NAME>_PASSWORD`）> ③ config.toml / connections.toml 中的连接 > ④ 通用环境变量（如 `SNOWFLAKE_USER`）。即只有 ② 高于 config.toml，通用环境变量反而低于它；做题以上面的「环境变量 > config.toml」为准
 
 - [x] **28. IDE Integrations - Visual Studio Code**
 - ⭐ [Snowflake Extension for VS Code](https://docs.snowflake.com/en/user-guide/vscode-ext)
