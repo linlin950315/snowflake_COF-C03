@@ -10,10 +10,10 @@
 | S6 | 21 | 18.1% | 15.6% |
 | S9 | 20 | 17.2% | 14.8% |
 | S4 | 19 | 16.4% | 14.1% |
-| S7 | 16 | 13.8% | 11.9% |
+| S7 | 19 | 16.4% | 14.1% |
 | S5 | 14 | 12.1% | 10.4% |
 | S3 | 6 | 5.2% | 4.4% |
-| S8 | 5 | 4.3% | 3.7% |
+| S8 | 2 | 1.7% | 1.5% |
 
 - 第三列因为有跨单元的题，加起来超过 100%，看"这个单元的知识点会涉及多少题"。
 - 第四列加起来是 100%，看"各单元的相对权重"。
@@ -688,7 +688,7 @@ Snowflake 从高到低分三层：
 | Materialized views | 74 讲 |
 | **4.3 Use Snowflake caching**：Query result cache、Metadata cache、Warehouse cache | 72～73 讲 |
 
-- 4.4 Perform data transformation techniques（Structured / Semi-structured / Unstructured、Aggregate functions、Applying SQL for query optimization、Window functions）归 S8
+- 4.4 Perform data transformation techniques（Structured / Semi-structured / Unstructured、Aggregate functions、Applying SQL for query optimization、Window functions）：Semi-structured 在 S7 的 90～94 讲，其余归 S8
 - Domain 1.5 里的 Micro-partitions、Data clustering、Materialized 视图，本章 74～75 讲也会讲到
 
 ### 📌 速记：看题眼选功能
@@ -742,7 +742,7 @@ Snowflake 从高到低分三层：
   - 按部门 / 项目分摊成本：**object tag** 打在仓库、用户上；同一个应用替多个部门跑查询时，用 **query tag**（QUERY_TAG 会话参数）区分
 - 📝 [Q36](题库.md#q36) ACCOUNT_USAGE 延迟（S4-55 也讲过延迟）
 - 📝 [Q61](题库.md#q61) QUERY_INSIGHTS
-- 📝 [Q65](题库.md#q65) Query Profile 找最耗时操作
+- 📝 [Q65](题库.md#q65) Query Profile 找最耗时操作　❌ **小测试第 59 题**错选 QUERY_HISTORY
 
 - [x] **71. SQL Tuning SQL 调优**
 - ⭐⭐⭐ Query Profile 的 **Common query problems identified by Query Profile** 一节（在上面 Query History 那一页）— 考试说明点名的 Exploding joins、Bytes spilled、Inefficient pruning 都在这里：
@@ -756,7 +756,7 @@ Snowflake 从高到低分三层：
 - ⭐⭐⭐ [Queries too large to fit in memory](https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory) — 文档给的对策只有两条：用更大的仓库（内存和本地存储更多）、分小批处理数据
   - Q70 干扰项 C 容易混：increase clusters 是高并发相关，非 spilling 内存溢出（多集群 multi-cluster 加的是集群数量 number of clusters，不会给单条查询更多内存）；挂起再恢复、加 clustering key 文档都没提
 - 📝 [Q73](题库.md#q73) / [Q90](题库.md#q90) Exploding Join：都是缺 join 条件造成的笛卡尔积
-- 📝 [Q70](题库.md#q70) 减少内存溢出 Spilling（还需 S5-61）
+- 📝 [Q70](题库.md#q70) 减少内存溢出 Spilling（还需 S5-61）　❌ **小测试第 60 题**错选 C（加集群）
 
 ### 缓存 Caching（72～73 讲）
 - [x] **72. Caching**
@@ -800,10 +800,11 @@ Snowflake 从高到低分三层：
 - ⭐⭐⭐ [Optimizing the warehouse cache](https://docs.snowflake.com/en/user-guide/performance-query-warehouse-cache) — 仓库缓存、挂起清空、AUTO_SUSPEND 建议
 - ⭐⭐ [Monitor query activity with Query History](https://docs.snowflake.com/en/user-guide/ui-snowsight-activity) — 里面 Query Profile 的 Metadata operators 有 Metadata-based Result（例子就是 `SELECT COUNT(*)`）
 - ⭐ [Warehouse Considerations](https://docs.snowflake.com/en/user-guide/warehouses-considerations) — 缓存那一节（S5-61 已列）
-- 📝 [Q89](题库.md#q89) Metadata Cache（COUNT(*)）
+- 📝 [Q89](题库.md#q89) Metadata Cache（COUNT(*)）　❌ **小测试第 65 题**错选全表扫描
 - 📝 [Q87](题库.md#q87) 三种缓存
-- 📝 [Q109](题库.md#q109) Result Cache 失效时机
+- 📝 [Q109](题库.md#q109) Result Cache 失效时机　❌ **小测试第 66 题**错选 24 小时（每 8 小时复用一次就续期，到第 30 天数据变了才失效）
 - 📝 [Q84](题库.md#q84) / [Q82](题库.md#q82) / [Q111](题库.md#q111) 仓库缓存（挂起后清空）：Q84 挂起后第一条查询慢；Q82 对策是调大 AUTO_SUSPEND（主归属 S5-62）；Q111 还没挂起，缓存还在
+  - ❌ **小测试第 63 题**（Q84）错选"预编译版本"：缓存只有三种，没有这个说法
 
 - [x] **73. Caching - Hands-on**（实操；文档同 72 讲）
 
@@ -834,7 +835,7 @@ Snowflake 从高到低分三层：
 
   - 增量处理变化的数据：声明式选 Dynamic Table，过程式选 Streams + Tasks（文档两个都标首选）
 
-- 📝 [Q76](题库.md#q76) Materialized View 适用场景（还需 S2-15）
+- 📝 [Q76](题库.md#q76) Materialized View 适用场景（还需 S2-15）　❌ **小测试第 69 题**错选普通视图（每次重算，不加速）
 - 📝 [Q64](题库.md#q64) MV / Dynamic Table 加速聚合（还需 S2-15、S2-26）
   - MV 那一项文档有原话；Dynamic Table 那一项文档没有直接说"能加速聚合查询"，依据是 DT 存的是预先算好的结果，决策指南也把它列为"带聚合的管道"首选
 
@@ -901,7 +902,7 @@ Snowflake 从高到低分三层：
   - 权限：开启要有表的 OWNERSHIP + 所在 schema 的 ADD SEARCH OPTIMIZATION；查询只要 SELECT
   - **成本**：存储（访问路径通常约为原表的 1/4）+ 计算（首次构建，加上数据变动后的维护，维护量大致和新增或修改的数据量成正比），按秒计费
 - ⭐⭐ [Queries that benefit from search optimization](https://docs.snowflake.com/en/user-guide/search-optimization/queries-that-benefit) — 高基数的标准：过滤用到的列里至少有一列约 10 万个不同值以上；不支持 MV、外部表、临时表
-- 📝 [Q72](题库.md#q72) Search Optimization Service（Clustering 不对：基数很高的列不适合直接做 clustering key）
+- 📝 [Q72](题库.md#q72) Search Optimization Service（Clustering 不对：基数很高的列不适合直接做 clustering key）　❌ **小测试第 74 题**错选 Clustering
 - 📝 [Q93](题库.md#q93) SOS Search Access Path
 
 **Clustering / SOS / MV 怎么选**（[Optimizing storage for performance](https://docs.snowflake.com/en/user-guide/performance-query-storage)）
@@ -923,34 +924,265 @@ Snowflake 从高到低分三层：
 
 ## セクション7: Data Loading & Unloading
 
-- ⭐⭐⭐ [Data Loading 总览](https://docs.snowflake.com/en/guides-overview-loading-data) — Stage 类型（User / Table / Named / External）
-- ⭐⭐⭐ [Bulk Loading from Local File System](https://docs.snowflake.com/en/user-guide/data-load-local-file-system) — PUT、COPY INTO、文件格式
-- ⭐⭐⭐ [Snowpipe](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro) — 自动加载、serverless
-- ⭐⭐ [Data Loading Considerations](https://docs.snowflake.com/en/user-guide/data-load-considerations) — 推荐文件大小 100～250MB（压缩后）
-- ⭐⭐ [Data Unloading](https://docs.snowflake.com/en/guides-overview-unloading-data) — COPY INTO &lt;location&gt;、GET
-- ⭐ [Directory Tables](https://docs.snowflake.com/en/user-guide/data-load-dirtables)
-- ⭐ [Connectors（Kafka 等）](https://other-docs.snowflake.com/en/connectors)
+按课程每一讲对应官方文档（79～94 讲共 16 讲 + 小测试5）。笔记是 Claude 按官方文档预写的草稿（2026-12-08 核对），看完每讲视频对照着改。题目按讲次归属是根据课程标题和文档内容推测的，看完如发现不符再调整。
 
-### 📝 本章题目（题库）
+### 📌 考试说明对照
 
-| 讲次 | 题号 | 知识点 | 还需 |
-|---|---|---|---|
-| S7 | [Q41](题库.md#q41) | VALIDATE 函数 |  |
-| S7 | [Q42](题库.md#q42) | Snowpipe Streaming |  |
-| S7 | [Q43](题库.md#q43) | COPY INTO 的 PATTERN |  |
-| S7 | [Q45](题库.md#q45) | 大文件拆分加载 |  |
-| S7 | [Q46](题库.md#q46) | COPY 加载非结构化数据 ⚠️ |  |
-| S7 | [Q47](题库.md#q47) | Load Metadata 跳过已加载文件 |  |
-| S7 | [Q48](题库.md#q48) | FILES 参数最快 |  |
-| S7 | [Q49](题库.md#q49) | 卸载 Parquet 带表头 |  |
-| S7 | [Q50](题库.md#q50) | Directory Table |  |
-| S7 | [Q51](题库.md#q51) | SINGLE = TRUE 卸载 |  |
-| S7 | [Q52](题库.md#q52) | 卸载在 Query History 中的关键字 ⚠️ |  |
-| S7 | [Q53](题库.md#q53) | NULL_IF |  |
-| S7 | [Q54](题库.md#q54) | Auto-ingest Snowpipe |  |
-| S7 | [Q57](题库.md#q57) | 卸载 Parquet 指定列类型 |  |
-| S7 | [Q58](题库.md#q58) | Directory Table 用途 |  |
-| S7 | [Q59](题库.md#q59) | 命名 File Format |  |
+依据 [SnowProCoreStudyGuideC03.pdf](SnowProCoreStudyGuideC03.pdf)。本章对应 **Domain 3.0 Data Loading, Unloading, and Connectivity**（占 18%）的 3.1、3.2，加上 Domain 4.4 的半结构化数据。
+
+| 考点（考试说明原文） | 本章位置 |
+|---|---|
+| **3.1 Perform data loading and unloading** | |
+| File formats | 84 讲（半结构化格式 90～91 讲） |
+| Create and use stages：Internal stages、External stages、Server-side encryption、Directory tables | 81～82 讲 |
+| COPY INTO command | 83、85 讲（卸载 89 讲） |
+| Error handling options | 83 讲 |
+| **3.2 Perform automated data ingestion** | |
+| Snowpipe | 86 讲 |
+| Snowpipe streaming | 87～88 讲 |
+| Streams、Tasks、Dynamic tables | S2-25/26 |
+| Openflow | 考试说明写明全面 GA 前不考 |
+| **3.3 Connectors and integrations** | |
+| Storage integration | 81 讲 |
+| Snowflake drivers、connectors | S2-29（Kafka connector 见 87 讲） |
+| API integration、Git integration | S4 的 Git 笔记（Q44） |
+| **4.4 Using data：Semi-structured** | 90～94 讲（Structured、Unstructured、聚合函数、窗口函数归 S8） |
+
+### 📌 速记：看题眼选功能
+
+| 题眼 | 选 | 题 |
+|---|---|---|
+| 文件只给一个用户用 | User stage `@~` | — |
+| 文件只进一张表，但多人要用 | Table stage `@%表名` | — |
+| 定期加载、多用户 / 多张表 | Named stage | — |
+| 外部 stage 不想写云的密钥 | Storage integration | — |
+| 列出 stage 里的文件 / 文件元数据和表 join | Directory table | Q50 / Q58 |
+| 本地 → 内部 stage / 内部 stage → 本地 | PUT / GET | — |
+| 加载指定的几个文件，最快 | FILES | Q48 |
+| 按文件名规律挑文件 | PATTERN（正则） | Q43 |
+| 每天跑同一条 COPY，旧文件会怎样 | 跳过（load metadata 64 天） | Q47 |
+| 已加载过的文件还要再加载 | FORCE = TRUE | — |
+| 先检查文件有没有错，不加载 | VALIDATION_MODE | — |
+| 加载之后查某次 COPY 的所有错误 | VALIDATE 函数 | Q41 |
+| 单个超大文件加载慢 | 拆成 100～250 MB（压缩后）的小文件 | Q45 |
+| 把某个字符串当成 NULL | NULL_IF | Q53 |
+| 经常加载 / 卸载同一种格式 | Named file format | Q59 |
+| 文件一到外部 stage 就自动加载 | Auto-ingest Snowpipe | Q54 |
+| 行级、几秒内可查、不落文件 | Snowpipe Streaming | Q42 |
+| 卸载成一个文件 | SINGLE = TRUE | Q51 |
+| 卸载时带列名 | HEADER = TRUE | Q49 |
+| 卸载 Parquet 时指定列类型 | SELECT 里 CAST / `::` | Q57 |
+| JSON 文件外层是一个大数组 | STRIP_OUTER_ARRAY = TRUE | — |
+| 把数组 / 嵌套对象展开成多行 | FLATTEN（+ LATERAL） | — |
+| 按路径取值 | GET_PATH（`:` 是它的简写） | Q75 |
+| 用键值对构造 JSON 对象 | OBJECT_CONSTRUCT | Q78 |
+
+### 总览
+- ⭐⭐⭐ [Load data into Snowflake](https://docs.snowflake.com/en/guides-overview-loading-data) — 加载相关文档的入口页
+- ⭐⭐⭐ [Overview of data loading](https://docs.snowflake.com/en/user-guide/data-load-overview) — 几种加载方式（视频没有专门讲这张对比，各方式分散在 83 / 86 / 87 讲；考试 3.1、3.2 要）：
+
+  | 方式 | 数据 | 算力 |
+  |---|---|---|
+  | **Bulk loading**（COPY INTO） | stage 里的一批文件 | 自己的仓库（COPY 时用当前仓库） |
+  | **Snowpipe** | 文件一到 stage 就加载（持续加载） | serverless（Snowflake 提供） |
+  | **Snowpipe Streaming** | 行（rows），不用先落成文件 | serverless |
+  | **Kafka connector** | 读 Kafka topic 写进表 | 用 Snowpipe Streaming |
+
+  - 格式：CSV / TSV 等分隔文件 + 半结构化的 JSON、Avro、ORC、Parquet、XML；压缩文件可以直接加载
+  - 加载时能做简单转换（列重排、省略列、类型转换、截断，见 83 讲）；加载后再加工用 Dynamic Table 或 Stream + Task
+  - 不加载、直接查外部存储里的文件：External table（S2-14）
+
+### 导入和简单加载（79～80 讲）
+- [ ] **79. Data Loading and Unloading Introduction**
+- 视频只是本章目录，列了 6 个主题（Snowflake stages、Data loading methods、Data unloading methods、Semi-structured data loading 等），没有新知识点
+- [ ] **80. Simple Data Loading Methods: INSERT & UI - Hands-on**
+- ⭐⭐ [Load data using the web interface](https://docs.snowflake.com/en/user-guide/data-load-web-ui) — Snowsight 的加载向导：从本地电脑或已有 stage 加载；每个文件最大 **250 MB**，一次最多 **250 个文件**（更大更多用 Snowflake CLI）；要选一个仓库
+- INSERT：用 SQL 一行行插入，适合少量数据；大批量用 COPY（83 讲）
+
+### Stage（81～82 讲）
+- [ ] **81. Stages**
+- ⭐⭐⭐ [Choosing an internal stage for local files](https://docs.snowflake.com/en/user-guide/data-load-local-file-system-create-stage) — 三种内部 stage：
+
+  | | 写法 | 特点 | 适合 |
+  |---|---|---|---|
+  | **User stage** | `@~` | 每个用户自动有一个；不能改、不能删；不能设 file format；不能授权 | 文件只给一个用户用 |
+  | **Table stage** | `@%表名` | 每张表自动有一个，不是单独的对象；不能改、不能删；不能授权 | 文件只进一张表，但多人要用 |
+  | **Named stage** | `@名字` | schema 里的数据库对象；可以授权给角色；可以设 file format | 定期加载、多用户 / 多张表（最灵活） |
+
+- ⭐⭐⭐ [CREATE STAGE](https://docs.snowflake.com/en/sql-reference/sql/create-stage)
+  - **External stage**：指向 S3 / GCS / Azure，不管账号在哪个云都能用；归档存储（如 Glacier）读不了
+  - **Storage integration**：认证信息存在 integration 里，stage 不用写云的密钥或 token（3.3 考点）；公开的 bucket 不需要认证
+  - Stage 上可以设 file format（默认 CSV）；copy options 不要写在 stage 上，写在 COPY 语句里
+  - **Server-side encryption**：
+    - 内部 stage：**SNOWFLAKE_FULL**（默认，客户端 + 服务端加密；Tri-Secret Secure 要用它）/ **SNOWFLAKE_SSE**（只有服务端加密；要用 pre-signed URL 访问文件时选它）；**建好以后不能改**
+    - 外部 stage：S3 用 AWS_SSE_S3 / AWS_SSE_KMS / AWS_CSE，GCS 用 GCS_SSE_KMS，Azure 用 AZURE_CSE
+- ⭐⭐⭐ [Directory tables](https://docs.snowflake.com/en/user-guide/data-load-dirtables) — 叠在 stage 上的隐式对象（不是单独的数据库对象，没有自己的权限），记录 stage 里的**文件清单**；内部、外部 stage 都支持
+  - 用 `DIRECTORY(@stage)` 查：每个文件一行，有相对路径、大小、最后修改时间、MD5、FILE_URL 等
+  - 刷新：手动 ALTER STAGE … REFRESH；外部 stage 可以 AUTO_REFRESH（靠云的事件通知）；内部 stage 只能手动（内部 stage 自动刷新是预览，不考）
+  - 用途：查 stage 里有哪些文件（Q50）；和 Snowflake 表 join，做非结构化数据的 view（Q58）；配合 Snowpark 做文件处理 pipeline
+  - 费用：自动刷新按 Snowpipe 计费，手动刷新算 cloud services
+- 📝 [Q50](题库.md#q50) Directory Table（干扰项：Information Schema 里没有 stage 文件清单）
+- 📝 [Q58](题库.md#q58) Directory Table 用途（干扰项 A 查外部的结构化数据是 External table；D 目录表没有自己的权限）
+
+- [ ] **82. Stages - Hands-on**
+- ⭐⭐ [PUT](https://docs.snowflake.com/en/sql-reference/sql/put) / [GET](https://docs.snowflake.com/en/sql-reference/sql/get) / [LIST](https://docs.snowflake.com/en/sql-reference/sql/list) / [REMOVE](https://docs.snowflake.com/en/sql-reference/sql/remove)
+
+  | 命令 | 作用 | 要点 |
+  |---|---|---|
+  | **PUT** | 本地文件 → **内部** stage | 不能传到外部 stage；**不能在 Snowsight Worksheets 里跑**（用 Snowflake CLI、驱动）；默认自动 gzip 压缩；上传时自动加密 |
+  | **GET** | 内部 stage → 本地 | 不能从外部 stage 下载；也不能在 Worksheets 里跑；下载时自动解密 |
+  | **LIST**（LS） | 列出 stage 里的文件 | 内部、外部 stage 都行 |
+  | **REMOVE**（RM） | 删 stage 里的文件 | 内部、外部 stage 都行 |
+
+### 批量加载 Bulk Loading（83～85 讲）
+- [ ] **83. Bulk Loading - COPY INTO TABLE command**
+- ⭐⭐⭐ [COPY INTO &lt;table&gt;](https://docs.snowflake.com/en/sql-reference/sql/copy-into-table) — 把 stage（或外部位置）里的文件加载进表；用自己的仓库，一条 COPY 是一个事务
+  - 选文件（[Loading considerations](https://docs.snowflake.com/en/user-guide/data-load-considerations-load)）：**FILES**（列出文件名，最多 1000 个，**最快**）、路径前缀、**PATTERN**（正则，匹配整个路径，最慢）
+  - **Load metadata**：表记住加载过哪些文件，保留 **64 天**；同一个文件再跑 COPY 会**跳过**，防止重复
+    - FORCE = TRUE：不管加载过没有都加载（会重复）
+    - LOAD_UNCERTAIN_FILES = TRUE：元数据过期、状态不确定的文件也加载（默认跳过）
+  - 其他 copy options：PURGE（加载成功后删掉 stage 里的文件）、SIZE_LIMIT（一条 COPY 加载的数据量上限）、MATCH_BY_COLUMN_NAME（按列名对应到表的列）、TRUNCATECOLUMNS / ENFORCE_LENGTH（字符串太长时截断 / 报错）
+- ⭐⭐⭐ **Error handling options**（3.1 考点）
+
+  | | 作用 |
+  |---|---|
+  | **ON_ERROR** | 遇到错误怎么办：**ABORT_STATEMENT**（批量 COPY 默认，整条停下）/ CONTINUE（跳过出错的行）/ **SKIP_FILE**（跳过整个文件，Snowpipe 默认）/ SKIP_FILE_n、'SKIP_FILE_n%'（错误达到 n 行 / n% 才跳过文件） |
+  | **VALIDATION_MODE** | 只检查、**不加载**：返回前 n 行（RETURN_n_ROWS）、或返回错误（RETURN_ERRORS / RETURN_ALL_ERRORS）；COPY 里有转换时不能用 |
+  | **VALIDATE** 函数 | 加载**之后**，返回某次 COPY（query ID 或 `_last`）的**所有错误**；ON_ERROR = ABORT_STATEMENT 时没有结果 |
+
+- ⭐⭐ [Transforming data during a load](https://docs.snowflake.com/en/user-guide/data-load-transform) — COPY 里可以写 SELECT：列重排、省略列、类型转换、用标量函数；**不支持** WHERE 过滤、FLATTEN、JOIN、GROUP BY
+- ⭐⭐⭐ [Preparing your data files](https://docs.snowflake.com/en/user-guide/data-load-considerations-prepare) — 文件大小建议 **100～250 MB（压缩后）**；100 GB 以上的大文件不推荐，**拆成小文件**（按行拆）；并行加载的数量不会超过文件数，所以单个大文件没法并行
+- 📝 [Q41](题库.md#q41) VALIDATE 函数（干扰项：COPY_HISTORY 是文件级的加载记录；LIST 列 stage 文件；RESULT_SCAN 读之前查询的结果）
+- 📝 [Q43](题库.md#q43) PATTERN 挑出 2024 年的文件
+- 📝 [Q45](题库.md#q45) 大文件拆小（干扰项 B 加大仓库：一个文件没法并行）
+- 📝 [Q46](题库.md#q46) FILE_PROCESSOR ⚠️ 社区 C / D 各半；FILE_PROCESSOR 是用 Document AI 把非结构化文件 COPY 进表的选项，LOAD_MODE 是 Parquet 加载进 Iceberg 表用的 → 按文档选 C
+- 📝 [Q47](题库.md#q47) Load metadata 跳过已加载的文件
+- 📝 [Q48](题库.md#q48) FILES 最快
+
+- [ ] **84. File Formats**
+- ⭐⭐⭐ [CREATE FILE FORMAT](https://docs.snowflake.com/en/sql-reference/sql/create-file-format)
+  - TYPE：**CSV**（默认）、JSON、AVRO、ORC、PARQUET、XML；加载和卸载都用它
+  - 可以写在 COPY 语句、named stage、表定义里，或建成 **named file format** 对象反复用（经常加载同一种格式时推荐）
+  - 优先级：**COPY 语句 > stage 定义 > 表定义**；不叠加，只用优先级最高那处的设置
+  - 常考的 CSV 选项：
+    - SKIP_HEADER（跳过开头几行，默认 0）/ PARSE_HEADER（把第一行当列名，配合 INFER_SCHEMA）
+    - FIELD_DELIMITER（默认逗号）、FIELD_OPTIONALLY_ENCLOSED_BY（字段外面的引号）
+    - **NULL_IF**：加载时把指定字符串转成 SQL NULL（默认 `\N`）；卸载时反过来，把 NULL 写成这个字符串
+    - EMPTY_FIELD_AS_NULL（空字段当 NULL，默认 TRUE）、ERROR_ON_COLUMN_COUNT_MISMATCH（列数对不上就报错，默认 TRUE）
+    - COMPRESSION = AUTO（自动识别 gzip、bzip2、Zstandard 等；Brotli 要手动指定）、ENCODING 默认 UTF-8
+  - JSON / Parquet 的选项见 91 讲
+- ⭐⭐ [Preparing to load data](https://docs.snowflake.com/en/user-guide/data-load-prepare) — 没压缩的文件 PUT 时自动 gzip；半结构化文件只支持 UTF-8
+- 📝 [Q53](题库.md#q53) NULL_IF
+- 📝 [Q59](题库.md#q59) 经常卸载同样格式的数据 → named file format
+
+- [ ] **85. Bulk Loading - Hands-on** — 实操（PUT → COPY INTO → 查结果），考点见 82～84 讲
+
+### 持续加载 Snowpipe / Snowpipe Streaming（86～88 讲）
+- [ ] **86. Snowpipe**
+- ⭐⭐⭐ [Snowpipe](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro) — 文件一到 stage 就自动加载，一般几分钟内能查到
+  - **Pipe**：装着一条 COPY INTO 语句的 schema 对象；定义不能改，只能 CREATE OR REPLACE 重建（重建会丢掉加载记录）
+  - 两种触发方式：
+    - **Auto-ingest**（AUTO_INGEST = TRUE）：云存储的**事件通知**（S3 的 SQS、GCS 的 Pub/Sub、Azure 的 Event Grid）告诉 Snowpipe 有新文件；用于外部 stage，账号在哪个云都能接三家的通知
+    - **REST API**：应用调用 insertFiles 端点，告诉 Snowpipe 加载哪些文件；内部 stage（named / table stage）用这种（内部 stage 的 auto-ingest 是预览，不考）
+  - Snowpipe 和批量 COPY 的区别：
+
+    | | Snowpipe | 批量 COPY |
+    |---|---|---|
+    | 算力 | **serverless** | 自己的仓库 |
+    | 加载记录 | 存在 pipe 上，**14 天** | 存在表上，**64 天** |
+    | 事务 | 自动合并或拆成多个事务 | 一条 COPY 一个事务 |
+    | ON_ERROR 默认 | **SKIP_FILE** | **ABORT_STATEMENT** |
+    | 费用 | 按加载的 GB 收固定 credit | 仓库运行的时间 |
+
+  - 不保证按文件放进 stage 的顺序加载，也不保证延迟
+  - 管理：ALTER PIPE … REFRESH 补加载 **7 天**内放进 stage 的文件；PIPE_EXECUTION_PAUSED 暂停；SYSTEM$PIPE_STATUS 看状态；错误看 COPY_HISTORY、VALIDATE_PIPE_LOAD
+  - 计费：现在按加载的 GB 收固定 credit（2025-12 起所有版本）；以前是 serverless 计算时间 + 每 1000 个文件的费用，老题可能还按以前的说法
+- 📝 [Q54](题库.md#q54) Auto-ingest Snowpipe（干扰项：Task 定时跑 COPY 不是"一到就加载"；Kafka connector 读的是 Kafka；External table 不加载数据）
+
+- [ ] **87. Snowpipe Streaming [COF-C03]**
+- ⭐⭐⭐ [Snowpipe Streaming](https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview) — 用 SDK 或 REST API 把**行**直接写进表，**不用先在 stage 里落成文件**；延迟最低约 5 秒
+  - 怎么选：数据已经是云存储里的文件、分钟级可以接受 → Snowpipe；数据是应用、设备不断发来的行，要低延迟 → Snowpipe Streaming
+  - **Channel**：数据从客户端经过 pipe 到目标表的逻辑通道；**offset token** 记录写到了哪里（断了能接着写）
+  - 两种架构：
+
+    | | Classic | High-performance（2025-09 GA） |
+    |---|---|---|
+    | SDK | snowflake-ingest-java（Java） | 新 SDK + REST API |
+    | PIPE 对象 | 不用，channel 直接对表 | **必须有 PIPE 对象**（可以在 pipe 里做转换） |
+    | 计费 | serverless 计算 + 活跃客户端的时间 | 按写入的**未压缩 GB** |
+
+  - 目标表：标准表、Snowflake 管理的 Iceberg 表
+  - **Kafka connector**（v4）用的是 high-performance 架构的 Snowpipe Streaming
+- 📝 [Q42](题库.md#q42) 近实时、立刻能分析 → Snowpipe Streaming（干扰项：Streams 是记录表的变化（CDC），不是加载）
+
+- [ ] **88. Snowpipe Streaming - Hands-on [COF-C03]** — 实操，考点见 87 讲
+
+### 卸载 Data Unloading（89 讲）
+- [ ] **89. Data Unloading**
+- ⭐⭐⭐ [Overview of data unloading](https://docs.snowflake.com/en/user-guide/data-unload-overview) — 两步：**COPY INTO &lt;location&gt;** 把表或查询结果写成文件，放进内部 / 外部 stage（也可以直接写到外部位置）→ 内部 stage 的文件用 **GET** 下载到本地；需要运行中的仓库
+- ⭐⭐⭐ [COPY INTO &lt;location&gt;](https://docs.snowflake.com/en/sql-reference/sql/copy-into-location) / [Unloading considerations](https://docs.snowflake.com/en/user-guide/data-unload-considerations)
+  - 格式只有 **CSV、JSON、Parquet**；JSON 只能从 VARIANT 列卸载
+  - 数据来源可以是任意 SELECT（包括 JOIN）
+  - 默认**并行写成多个文件**（文件名默认以 data_ 开头）；**SINGLE = TRUE** 写成一个文件（可能更慢）
+  - **MAX_FILE_SIZE**：默认 **16 MB**，最大 **5 GB**（S3 / GCS / Azure）；SINGLE = TRUE 时一般要调大
+  - **HEADER = TRUE**：文件里带列名；Parquet 会保留表的列名（FALSE 时是 col1、col2…）
+  - Parquet 的列类型：在 COPY 的 SELECT 里用 **CAST / `::`** 指定；VARIANT 里的嵌套数据写成 JSON 字符串
+  - 默认压缩：CSV、JSON 用 gzip，Parquet 用 Snappy
+  - 其他：NULL_IF（把 SQL NULL 写成指定字符串）、PARTITION BY（按表达式分到不同路径的文件）、OVERWRITE（覆盖同名文件）
+- 📝 [Q49](题库.md#q49) HEADER = TRUE（干扰项：PARSE_HEADER、SKIP_HEADER 是加载 CSV 用的）
+- 📝 [Q51](题库.md#q51) SINGLE = TRUE
+- 📝 [Q52](题库.md#q52) 卸载在 Query History 里显示什么 ⚠️ 社区 A / C 各半；文档没写卸载对应的 query type，Query History 里看到的 SQL 是 COPY INTO …
+- 📝 [Q57](题库.md#q57) CAST / `::` 指定 Parquet 列类型（干扰项：BINARY_AS_TEXT 是加载 Parquet 的选项；EMPTY_FIELD_AS_NULL 管空字段）
+
+### 半结构化数据 Semi-structured Data（90～94 讲）
+- [ ] **90. Semi-structured Overview**
+- ⭐⭐⭐ [Semi-structured data types](https://docs.snowflake.com/en/sql-reference/data-types-semistructured)
+  - **VARIANT**：能装任何类型的值（包括 OBJECT、ARRAY）；一个值最大 **128 MB**（未压缩；2025-06 起，以前是 16 MB，老题可能还写 16 MB）
+  - **OBJECT**：键值对，像 JSON 的对象；键是字符串
+  - **ARRAY**：0 个或多个元素，像 JSON 的数组；下标从 0 开始
+- ⭐⭐ [Supported formats for semi-structured data](https://docs.snowflake.com/en/user-guide/semistructured-data-formats) — JSON、Avro、ORC、Parquet、XML；默认整条加载进一个 VARIANT 列
+
+- [ ] **91. Loading and Unloading Semi-structured Data**
+- ⭐⭐⭐ [Considerations for semi-structured data stored in VARIANT](https://docs.snowflake.com/en/user-guide/semistructured-considerations)
+  - Snowflake 会把 VARIANT 里常见的元素**抽成列**存，查询能像普通列一样剪枝；含 JSON null 的元素、类型不统一的元素不抽，查它们要扫整个结构
+  - 这几种最好**拆成单独的列**，放在 VARIANT 里查询更慢、更占空间：**字符串形式的日期 / 时间戳**、**字符串里的数字**、**数组**
+  - SQL NULL（值缺失）≠ JSON null（VARIANT 里存成字符串 "null"）
+- ⭐⭐⭐ 加载半结构化数据（文件格式选项见 [CREATE FILE FORMAT](https://docs.snowflake.com/en/sql-reference/sql/create-file-format)）
+  - 默认整个对象进**一个 VARIANT 列**，每个顶层对象一行
+  - **STRIP_OUTER_ARRAY = TRUE**：JSON 外层是一个大数组时去掉外层括号，每个元素各占一行
+  - **STRIP_NULL_VALUES = TRUE**：去掉值为 null 的元素
+  - **MATCH_BY_COLUMN_NAME**：按字段名加载进对应的列
+  - **INFER_SCHEMA** + CREATE TABLE … USING TEMPLATE：自动检测文件的列定义来建表（Parquet、Avro、ORC、JSON、CSV，**不支持 XML**）
+- 卸载：JSON 只能从 VARIANT 列卸载；写成 Parquet 时嵌套数据变成 JSON 字符串（见 89 讲）
+- 📝 [Q74](题库.md#q74) VARIANT 里影响性能的值 ⚠️ 题库给 AE，社区 CE 100%；按上面文档列的三种，选 **CE**
+
+- [ ] **92. Accessing Semi-structured Data**
+- ⭐⭐⭐ [Querying semi-structured data](https://docs.snowflake.com/en/user-guide/querying-semistructured)
+  - 取值：`列:键` 取第一层，往下用 `.键` 或 `['键']`，数组用 `[下标]`
+  - **列名不区分大小写，键名区分大小写**
+  - 取出来的是 VARIANT，字符串带双引号；用 **`::类型`** 转换（如 `::VARCHAR`）
+  - **GET_PATH** 按路径取值，`:` 就是它的简写；**GET** 取一层；路径不存在返回 NULL
+  - **FLATTEN**：把 VARIANT / OBJECT / ARRAY 展开成多行的表函数，常和 **LATERAL** 一起用；输出列 SEQ、KEY、PATH、INDEX、VALUE、THIS；RECURSIVE = TRUE 展开所有层，OUTER = TRUE 空的也保留一行
+- 📝 [Q75](题库.md#q75) GET_PATH（干扰项：OBJECT_KEYS 返回键的数组；OBJECT_PICK 挑出部分键值对组成新对象；XMLGET 取 XML 元素）
+
+- [ ] **93. Semi-structured Functions**
+- ⭐⭐ [Semi-structured and structured data functions](https://docs.snowflake.com/en/sql-reference/functions-semistructured) — 按用途分类：
+
+  | 类别 | 函数 |
+  |---|---|
+  | 解析 | **PARSE_JSON**（字符串 → VARIANT）、TRY_PARSE_JSON、CHECK_JSON、PARSE_XML |
+  | 构造 / 修改 | **OBJECT_CONSTRUCT**、ARRAY_CONSTRUCT、**ARRAY_AGG** / OBJECT_AGG（多行聚合成数组 / 对象）、OBJECT_INSERT、OBJECT_PICK、OBJECT_DELETE、ARRAY_SIZE、ARRAY_CONTAINS |
+  | 取值 | FLATTEN、GET、GET_PATH、OBJECT_KEYS、XMLGET |
+  | 转换 | TO_VARIANT、TO_OBJECT、TO_ARRAY、TO_JSON |
+  | 判断类型 | TYPEOF、IS_ARRAY、IS_OBJECT |
+
+  - **OBJECT_CONSTRUCT**：用键值对构造 OBJECT；键或值是 SQL NULL 的那一对会被省略；`OBJECT_CONSTRUCT(*)` 把整行变成一个对象
+  - OBJECT 常量 `{'键': 值}` 也能构造对象
+- 📝 [Q78](题库.md#q78) OBJECT_CONSTRUCT（干扰项：TO_OBJECT 只接受一个参数；OBJECT_INSERT 往已有对象里加键；A 的 `{…}` 其实也是合法写法，单选按函数选 D）
+
+- [ ] **94. Semi-structured Data - Hands-on** — 实操，考点见 91～93 讲
+
+- [ ] **小测试5: Data Loading and Unloading Quiz**
 
 ## セクション8: Data Transformations
 
@@ -967,10 +1199,9 @@ Snowflake 从高到低分三层：
 
 | 讲次 | 题号 | 知识点 | 还需 |
 |---|---|---|---|
-| S8 | [Q74](题库.md#q74) | VARIANT 中影响性能的值 ⚠️ |  |
-| S8 | [Q75](题库.md#q75) | GET_PATH |  |
 | S8 | [Q77](题库.md#q77) | TRY_TO_DATE |  |
-| S8 | [Q78](题库.md#q78) | OBJECT_CONSTRUCT |  |
+
+Q74 / Q75 / Q78 已挪到 S7 的 91～93 讲（半结构化数据）。
 
 ## セクション9: Storage, Data Protection & Data Sharing
 
