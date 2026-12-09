@@ -34,11 +34,11 @@
 
 </details>
 
-**S6-02**　`4.3`　Result cache 保留多久？最长多久？
+**S6-02** 🔴　`4.3`　Result cache 保留多久？最长多久？
 
 <details><summary>答案</summary>
 
-24 小时。每被复用一次，重新计 24 小时，最长到首次执行后 31 天。
+24 小时（最少就是 24 小时，时长不能改）。每被复用一次，重新计 24 小时，最长到首次执行后 31 天。〔🧪S6 Q9 ❌〕
 
 </details>
 
@@ -193,11 +193,11 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 </details>
 
-**S6-16**　`1.5`　natural clustering 指的是什么？由什么决定？
+**S6-16** 🔴　`1.5`　natural clustering 指的是什么？由什么决定？
 
 <details><summary>答案</summary>
 
-数据在微分区之间的分布，由数据插入、加载的顺序决定。不是微分区大小、加载频率，也不是一个值在一个微分区里出现几次。〔🧪S6 Q3 ❌〕
+数据在微分区之间的分布，由数据插入、加载的顺序决定。不是微分区大小、加载频率，也不是一个值在一个微分区里出现几次。〔🧪S6 Q3 ❌❌〕
 
 </details>
 
@@ -217,18 +217,18 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 </details>
 
-**S6-19**　`4.2`　Clustering key 可以由什么组成？一般最多几列？基数怎么选？多列时怎么排？
+**S6-19** 🔴　`4.2`　Clustering key 可以由什么组成？一般最多几列？基数怎么选？多列时怎么排？
 
 <details><summary>答案</summary>
 
-- 一列或多列，也可以是表达式〔🧪S6 Q7 ❌〕
+- 一列或多列，也可以是表达式〔🧪S6 Q7 ❌❌〕
 - 一般最多 3～4 列
 - 基数要适中：太低（布尔值）剪枝效果小；太高（纳秒时间戳）就用表达式降低，比如转成日期
 - 多列时按基数**从低到高**排
 
 </details>
 
-**S6-20**　`4.2`　什么样的表适合定义 clustering key？什么时候该定义？
+**S6-20** 🔴　`4.2`　什么样的表适合定义 clustering key？什么时候该定义？
 
 <details><summary>答案</summary>
 
@@ -238,7 +238,7 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 </details>
 
-**S6-21**　`4.2`　哪些查询能从 clustering 受益？
+**S6-21** 🔴　`4.2`　哪些查询能从 clustering 受益？
 
 <details><summary>答案</summary>
 
@@ -246,7 +246,7 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 </details>
 
-**S6-22**　`4.2`　Automatic Clustering：要指定仓库吗？resource monitor 管得了吗？会阻塞 DML 吗？最低版本？
+**S6-22** 🔴　`4.2`　Automatic Clustering：要指定仓库吗？resource monitor 管得了吗？会阻塞 DML 吗？最低版本？
 
 <details><summary>答案</summary>
 
@@ -259,7 +259,7 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 ### Search Optimization（4.2）
 
-**S6-23**　`4.2`　point lookup 和「高基数」各是什么意思？大表、高基数列上的点查选什么？
+**S6-23** 🔴　`4.2`　point lookup 和「高基数」各是什么意思？大表、高基数列上的点查选什么？
 
 <details><summary>答案</summary>
 
@@ -269,7 +269,7 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 </details>
 
-**S6-24**　`4.2`　SOS 建的数据结构叫什么？记录什么？最低版本？开启要什么权限？除了点查还支持什么？
+**S6-24** 🔴　`4.2`　SOS 建的数据结构叫什么？记录什么？最低版本？开启要什么权限？除了点查还支持什么？
 
 <details><summary>答案</summary>
 
@@ -282,7 +282,7 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 ### Materialized View（1.5、4.2）
 
-**S6-25**　`1.5`　MV 的定义能不能 join？能引用几张表？不能用哪些东西？最低版本？
+**S6-25** 🔴　`1.5`　MV 的定义能不能 join？能引用几张表？不能用哪些东西？最低版本？
 
 <details><summary>答案</summary>
 
@@ -292,7 +292,7 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 </details>
 
-**S6-26**　`4.2`　场景：结果的行比基表少很多、计算量大、基表不常变、只用一张表。选什么？为什么普通视图不行？
+**S6-26** 🔴　`4.2`　场景：结果的行比基表少很多、计算量大、基表不常变、只用一张表。选什么？为什么普通视图不行？
 
 <details><summary>答案</summary>
 
@@ -300,7 +300,7 @@ MV。普通视图只存一条 SELECT，每次查询都重新算，不会变快�
 
 </details>
 
-**S6-27**　`4.2`　MV 由谁维护？要不要额外花钱？查到的数据是不是最新的？SQL 里要不要写 MV 的名字？
+**S6-27** 🔴　`4.2`　MV 由谁维护？要不要额外花钱？查到的数据是不是最新的？SQL 里要不要写 MV 的名字？
 
 <details><summary>答案</summary>
 
@@ -308,7 +308,7 @@ Snowflake 在后台自动维护，按 serverless 计费，结果还占存储。�
 
 </details>
 
-**S6-28**　`4.2`　声明式 SQL 管道、过程式逻辑、单表查询加速，各选什么？要让聚合查询快速出结果，哪两种对象？
+**S6-28** 🔴　`4.2`　声明式 SQL 管道、过程式逻辑、单表查询加速，各选什么？要让聚合查询快速出结果，哪两种对象？
 
 <details><summary>答案</summary>
 
@@ -321,7 +321,7 @@ Snowflake 在后台自动维护，按 serverless 计费，结果还占存储。�
 
 ### 综合
 
-**S6-29**　`4.2`　空表卡：Clustering / SOS / MV 怎么选
+**S6-29** 🔴　`4.2`　空表卡：Clustering / SOS / MV 怎么选
 
 | | Automatic Clustering | SOS | MV |
 |---|---|---|---|
@@ -341,7 +341,7 @@ Snowflake 在后台自动维护，按 serverless 计费，结果还占存储。�
 
 </details>
 
-**S6-30**　`4.2`　版本：MV、SOS、QAS、Automatic Clustering 各要什么版本？
+**S6-30** 🔴　`4.2`　版本：MV、SOS、QAS、Automatic Clustering 各要什么版本？
 
 <details><summary>答案</summary>
 

@@ -10,10 +10,10 @@
 | S6 | 21 | 18.1% | 15.6% |
 | S9 | 20 | 17.2% | 14.8% |
 | S4 | 19 | 16.4% | 14.1% |
-| S7 | 19 | 16.4% | 14.1% |
+| S7 | 17 | 14.7% | 12.6% |
 | S5 | 14 | 12.1% | 10.4% |
 | S3 | 6 | 5.2% | 4.4% |
-| S8 | 2 | 1.7% | 1.5% |
+| S8 | 4 | 3.4% | 3.0% |
 
 - 第三列因为有跨单元的题，加起来超过 100%，看"这个单元的知识点会涉及多少题"。
 - 第四列加起来是 100%，看"各单元的相对权重"。
@@ -71,7 +71,7 @@ Snowflake 从高到低分三层：
 - **VPS（Virtual Private Snowflake）**：最高级版，适用政府和金融机构；完全独立环境，元数据不在 Cloud Services 层与其他客户共享
 
 - ⭐⭐⭐ [Snowflake Editions](https://docs.snowflake.com/en/user-guide/intro-editions) — 哪个功能从哪个版本开始有（如多集群仓库 multi-cluster warehouse、90 天 Time Travel 需 Enterprise）
-- 📝 [Q4](题库.md#q4) 90天 Time Travel 所需版本（还需 S9）
+- 📝 [Q4](题库.md#q4) 90天 Time Travel 所需版本（还需 S9-105）
 
 - [x] **12. Snowflake Object Model**
 - ⭐⭐ [Databases, Tables & Views](https://docs.snowflake.com/en/guides-overview-db) — Organization → Account → Database → Schema → 对象
@@ -99,7 +99,7 @@ Snowflake 从高到低分三层：
 - ⭐⭐⭐ [Temporary and Transient Tables](https://docs.snowflake.com/en/user-guide/tables-temp-transient) — Permanent / Transient / Temporary 对比
 - ⭐⭐ [External Tables](https://docs.snowflake.com/en/user-guide/tables-external-intro)
 - 📝 [Q6](题库.md#q6) 外部表的存储方式
-- 📝 [Q19](题库.md#q19) Transient 表降低 CDP 存储成本（还需 S9）
+- 📝 [Q19](题库.md#q19) Transient 表降低 CDP 存储成本（还需 S9-105）
 
 - [x] **15. View Types**
 - ⭐⭐⭐ [Overview of Views](https://docs.snowflake.com/en/user-guide/views-introduction) — 普通 / Secure / Materialized
@@ -136,7 +136,7 @@ Snowflake 从高到低分三层：
 - [x] **19. Parameters ／ 20. Parameters Hands-on**
 - ⭐⭐⭐ [Parameters](https://docs.snowflake.com/en/sql-reference/parameters) — Account / Session / Object 三类，可在不同层级设置并逐级覆盖：Session 参数 Account → User → Session（后者覆盖前者）；Object 参数 Account → 对象（database / schema / table 等，下层对象覆盖上层）。Object 并不排在 Session 之后
 - ⭐ [SHOW PARAMETERS](https://docs.snowflake.com/en/sql-reference/sql/show-parameters)
-- 📝 [Q16](题库.md#q16) DATA_RETENTION 参数层级继承（还需 S9）
+- 📝 [Q16](题库.md#q16) DATA_RETENTION 参数层级继承（还需 S9-105）
 
 ### 函数与过程 User-defined Functions & Stored Procedures（21～24 讲）
 - [x] **21. User Defined Functions (UDFs)**
@@ -803,6 +803,7 @@ Snowflake 从高到低分三层：
 - 📝 [Q89](题库.md#q89) Metadata Cache（COUNT(*)）　❌ **小测试第 65 题**错选全表扫描
 - 📝 [Q87](题库.md#q87) 三种缓存
 - 📝 [Q109](题库.md#q109) Result Cache 失效时机　❌ **小测试第 66 题**错选 24 小时（每 8 小时复用一次就续期，到第 30 天数据变了才失效）
+  - ❌ **S6 小测试 Q9**（12-09）：Result cache **最少**保留 **24 小时**（时长不能改）。和 Q109 别混：Q109 问一直复用时什么时候失效，这题问最少多久
 - 📝 [Q84](题库.md#q84) / [Q82](题库.md#q82) / [Q111](题库.md#q111) 仓库缓存（挂起后清空）：Q84 挂起后第一条查询慢；Q82 对策是调大 AUTO_SUSPEND（主归属 S5-62）；Q111 还没挂起，缓存还在
   - ❌ **小测试第 63 题**（Q84）错选"预编译版本"：缓存只有三种，没有这个说法
 
@@ -849,7 +850,7 @@ Snowflake 从高到低分三层：
   - **Pruning（剪枝）**：查询时根据元数据跳过不需要的微分区 micro-partitions
   - **微分区和聚类的关系**：微分区是存数据的单位；聚类 data clustering 说的是相近的值是不是集中在少数几个微分区里
     - 微分区按数据插入/加载的顺序自动切分（"using the ordering of the data as it is inserted/loaded"）。数据通常本来就按日期、地区这类自然维度有序（natural dimensions），按这个顺序加载，聚类自然就好
-      - ❌ **S6 小测试 Q3**：natural clustering = **数据在微分区之间的分布**（distribution of data among micro-partitions），由加载顺序决定。不是微分区大小、加载频率，也不是一个值在一个微分区里出现几次
+      - ❌❌ **S6 小测试 Q3**（两次都错，12-01 / 12-09）：natural clustering = **数据在微分区之间的分布**（distribution of data among micro-partitions），由加载顺序决定。不是微分区大小、加载频率，也不是一个值在一个微分区里出现几次
     - 加载时每个微分区都会记下聚类元数据 clustering metadata，查询时靠它剪枝 pruning。聚类好 → 每个微分区的值范围窄、互相重叠少 → 能跳过的微分区多
       - Snowflake 按**每张表**维护的聚类元数据（"clustering metadata for the micro-partitions in a table"）：微分区总数、互相重叠的微分区数、重叠深度
       - ❌❌ **S6 小测试 Q4**（两次都错）：**不维护**「跨表 across tables 的平均重叠」。聚类元数据都是一张表内部的，看到 across tables 就排除
@@ -867,7 +868,7 @@ Snowflake 从高到低分三层：
 - [x] **76. Automatic Clustering**
 - ⭐⭐⭐ [Clustering Keys & Clustered Tables](https://docs.snowflake.com/en/user-guide/tables-clustering-keys)
   - **Clustering key 定义**：表里明确指定的几列（或基于列的表达式），让数据集中放在相同的微分区 micro-partitions 里（"explicitly designated to co-locate the data in the table in the same micro-partitions"）。定义了 clustering key 的表叫 **clustered table**
-    - ❌ **S6 小测试 Q7**：可以是**一列或多列 / 表达式**（"one or more table columns/expressions"）。手动按关键列排序再重新插入又麻烦又贵，定义 clustering key 后由 Snowflake 自动做
+    - ❌❌ **S6 小测试 Q7**（两次都错，12-01 / 12-09）：可以是**一列或多列 / 表达式**（"one or more table columns/expressions"）。手动按关键列排序再重新插入又麻烦又贵，定义 clustering key 后由 Snowflake 自动做
   - **好处**（对很大的表）：剪枝 pruning 跳过不符合过滤条件的数据，扫描更快；列的压缩效果比没聚类的表 tables with no clustering 好
   - **哪些查询受益**：按 clustering key 过滤或排序的查询；排序包括 ORDER BY、GROUP BY 和部分 join（Q92）
   - **什么时候定义**：查询比预期慢或越来越慢、clustering depth 很大
@@ -882,7 +883,7 @@ Snowflake 从高到低分三层：
   - **Serverless**：消耗 credit，但不需要指定仓库；resource monitor 管不了这部分 credit
   - **只在有好处时才做**：定义 key 后不一定马上开始重新聚类 reclustering
   - **不阻塞 DML**（non-blocking DML）：重新聚类 reclustering 期间照常执行 DML
-  - **暂停 / 恢复**：可以随时暂停，暂停期间不产生费用；**克隆**出来的表一开始是暂停的，要手动恢复（和 S9 克隆有关）
+  - **暂停 / 恢复**：可以随时暂停，暂停期间不产生费用；**克隆**出来的表一开始是暂停的，要手动恢复（S9-107）
 - ⭐⭐ [Optimizing storage](https://docs.snowflake.com/en/user-guide/performance-query-storage) — 在 Automatic Clustering、Search Optimization Service、Materialized View 之间怎么选，见 78 讲后面的对比表
 - 📝 [Q92](题库.md#q92) Clustering 受益场景
 - 📝 [Q66](题库.md#q66) Automatic Clustering
@@ -920,7 +921,7 @@ Snowflake 从高到低分三层：
 - 可以在同一张表上组合使用；但给已经聚类的表 clustered table 再加 SOS 或 MV，重新聚类 reclustering 会带动它们的维护，成本会更高
 - 几种都可能有用时，文档建议先从 Automatic Clustering 或 SOS 开始；Automatic Clustering 范围最广，适合很多查询都按同几列过滤、join 或聚合
 
-- [x] **小测试4: Performance Concepts: Query Optimization Quiz**（10 题，题目和解析在 [小测试.md](小测试.md)）：第一次 5/10（S5 是 4/10）。错的 Q2 / Q3 / Q4 / Q6 / Q7 已在 74 / 75 / 76 讲标 ❌；第二次（12-02）Q4 又错，标 ❌❌
+- [x] **小测试4: Performance Concepts: Query Optimization Quiz**（10 题，题目和解析在 [小测试.md](小测试.md)）：第一次 5/10（S5 是 4/10）。错的 Q2 / Q3 / Q4 / Q6 / Q7 已在 74 / 75 / 76 讲标 ❌；第二次（12-02）Q4 又错，标 ❌❌；第三次（12-09）7/10，Q3 / Q7 又错（❌❌），Q9 新错（❌，在 72 讲）
 
 ## セクション7: Data Loading & Unloading
 
@@ -934,7 +935,7 @@ Snowflake 从高到低分三层：
 |---|---|
 | **3.1 Perform data loading and unloading** | |
 | File formats | 84 讲（半结构化格式 90～91 讲） |
-| Create and use stages：Internal stages、External stages、Server-side encryption、Directory tables | 81～82 讲 |
+| Create and use stages：Internal stages、External stages、Server-side encryption、Directory tables | 81～82 讲（Directory tables 课程放在 S8-100 讲） |
 | COPY INTO command | 83、85 讲（卸载 89 讲） |
 | Error handling options | 83 讲 |
 | **3.2 Perform automated data ingestion** | |
@@ -956,7 +957,6 @@ Snowflake 从高到低分三层：
 | 文件只进一张表，但多人要用 | Table stage `@%表名` | — |
 | 定期加载、多用户 / 多张表 | Named stage | — |
 | 外部 stage 不想写云的密钥 | Storage integration | — |
-| 列出 stage 里的文件 / 文件元数据和表 join | Directory table | Q50 / Q58 |
 | 本地 → 内部 stage / 内部 stage → 本地 | PUT / GET | — |
 | 加载指定的几个文件，最快 | FILES | Q48 |
 | 按文件名规律挑文件 | PATTERN（正则） | Q43 |
@@ -1001,7 +1001,7 @@ Snowflake 从高到低分三层：
 
 ### Stage（81～82 讲）
 - [ ] **81. Stages**
-- ⭐⭐⭐ [Choosing an internal stage for local files](https://docs.snowflake.com/en/user-guide/data-load-local-file-system-create-stage) — 三种内部 stage：
+- ⭐⭐⭐ [Choosing an internal stage for local files](https://docs.snowflake.com/en/user-guide/data-load-local-file-system-create-stage) — 三种Internal stage：
 
   | | 写法 | 特点 | 适合 |
   |---|---|---|---|
@@ -1016,13 +1016,7 @@ Snowflake 从高到低分三层：
   - **Server-side encryption**：
     - 内部 stage：**SNOWFLAKE_FULL**（默认，客户端 + 服务端加密；Tri-Secret Secure 要用它）/ **SNOWFLAKE_SSE**（只有服务端加密；要用 pre-signed URL 访问文件时选它）；**建好以后不能改**
     - 外部 stage：S3 用 AWS_SSE_S3 / AWS_SSE_KMS / AWS_CSE，GCS 用 GCS_SSE_KMS，Azure 用 AZURE_CSE
-- ⭐⭐⭐ [Directory tables](https://docs.snowflake.com/en/user-guide/data-load-dirtables) — 叠在 stage 上的隐式对象（不是单独的数据库对象，没有自己的权限），记录 stage 里的**文件清单**；内部、外部 stage 都支持
-  - 用 `DIRECTORY(@stage)` 查：每个文件一行，有相对路径、大小、最后修改时间、MD5、FILE_URL 等
-  - 刷新：手动 ALTER STAGE … REFRESH；外部 stage 可以 AUTO_REFRESH（靠云的事件通知）；内部 stage 只能手动（内部 stage 自动刷新是预览，不考）
-  - 用途：查 stage 里有哪些文件（Q50）；和 Snowflake 表 join，做非结构化数据的 view（Q58）；配合 Snowpark 做文件处理 pipeline
-  - 费用：自动刷新按 Snowpipe 计费，手动刷新算 cloud services
-- 📝 [Q50](题库.md#q50) Directory Table（干扰项：Information Schema 里没有 stage 文件清单）
-- 📝 [Q58](题库.md#q58) Directory Table 用途（干扰项 A 查外部的结构化数据是 External table；D 目录表没有自己的权限）
+- Directory tables 本讲没讲，在 S8-100 讲
 
 - [ ] **82. Stages - Hands-on**
 - ⭐⭐ [PUT](https://docs.snowflake.com/en/sql-reference/sql/put) / [GET](https://docs.snowflake.com/en/sql-reference/sql/get) / [LIST](https://docs.snowflake.com/en/sql-reference/sql/list) / [REMOVE](https://docs.snowflake.com/en/sql-reference/sql/remove)
@@ -1186,55 +1180,402 @@ Snowflake 从高到低分三层：
 
 ## セクション8: Data Transformations
 
-- ⭐⭐⭐ [Semi-structured Data](https://docs.snowflake.com/en/user-guide/semistructured-intro) — VARIANT、FLATTEN、`:` 路径写法
-- ⭐⭐⭐ [Streams](https://docs.snowflake.com/en/user-guide/streams-intro) — CDC
-- ⭐⭐⭐ [Tasks](https://docs.snowflake.com/en/user-guide/tasks-intro) — 任务 DAG
-- ⭐⭐ [Dynamic Tables](https://docs.snowflake.com/en/user-guide/dynamic-tables/overview)
-- ⭐⭐ [UDF](https://docs.snowflake.com/en/developer-guide/udf/udf-overview) — 支持的语言
-- ⭐⭐ [Stored Procedures](https://docs.snowflake.com/en/developer-guide/stored-procedure/stored-procedures-overview) — 和 UDF 的区别
-- ⭐ [Unstructured Data](https://docs.snowflake.com/en/user-guide/unstructured-intro)
-- ⭐ [Data Types](https://docs.snowflake.com/en/sql-reference/intro-summary-data-types)
+按课程每一讲对应官方文档（95～101 讲共 7 讲 + 小测试6，共 26 分钟）。笔记是 Claude 按官方文档预写的草稿（2026-12-09 核对），看完每讲视频对照着改。题目按讲次归属是根据课程标题和文档内容推测的，看完如发现不符再调整。
+
+### 📌 考试说明对照
+
+依据 [SnowProCoreStudyGuideC03.pdf](SnowProCoreStudyGuideC03.pdf)。本章对应 **Domain 4.0 Performance Optimization, Querying, and Transformation**（占 21%）的 4.4。
+
+| 考点（考试说明原文） | 本章位置 |
+|---|---|
+| **4.4 Perform data transformation techniques** | |
+| Using data：Structured | 下面「总览」 |
+| Using data：Semi-structured | S7 的 90～94 讲 |
+| Using data：Unstructured | 99～101 讲 |
+| 3.1 Create and use stages 里的 Directory tables（D3） | 100 讲 |
+| Aggregate functions | 96～97 讲 |
+| Applying SQL for query optimization | 97～98 讲（估算、抽样）；剪枝、缓存等见 S6 |
+| Window functions | 96 讲 |
+
+### 📌 速记：看题眼选功能
+
+| 题眼 | 选 | 题 |
+|---|---|---|
+| 转换失败返回 NULL，不报错 | TRY_ 函数（TRY_TO_DATE、TRY_CAST…） | Q77 |
+| 每行都要一个结果的排名 / 累计 / 移动平均 | 窗口函数（OVER） | — |
+| 按窗口函数的结果过滤 | QUALIFY | — |
+| 并列名次后面不跳号 | DENSE_RANK | — |
+| 大表去重计数，允许一点误差、要快 | APPROX_COUNT_DISTINCT（HyperLogLog） | — |
+| 两个集合有多相似 | MINHASH + APPROXIMATE_SIMILARITY | — |
+| 出现次数最多的前 k 个值 | APPROX_TOP_K | — |
+| 大表的百分位数 / 中位数近似值 | APPROX_PERCENTILE | — |
+| 每天算好中间结果，月底合起来算 | _ACCUMULATE → _COMBINE → _ESTIMATE | — |
+| 随机取表的一部分行 | SAMPLE / TABLESAMPLE | — |
+| 每次抽到同样的样本 | SEED / REPEATABLE（只能 SYSTEM / BLOCK） | — |
+| 固定抽 N 行 | N ROWS（只能 BERNOULLI / ROW） | — |
+| 只有生成链接的人能用，24 小时有效 | Scoped URL | — |
+| 永久链接，有 stage 权限的角色都能用 | File URL | — |
+| 不用登录就能下载（BI 工具） | Pre-signed URL | — |
+| 通过 secure view 共享 stage 里的文件 | Scoped URL（或 pre-signed），不能用 file URL | — |
+| 列出 stage 里的文件 / 文件元数据和表 join | Directory table | Q50 / Q58 |
+| stage 有新文件就自动处理 | Stream on directory table + Task | — |
+| 用 REST 下载 stage 里的文件 | GET /api/files/ | — |
+
+### 总览
+- ⭐⭐ [Structured data types](https://docs.snowflake.com/en/sql-reference/data-types-structured) — 考试说明 4.4 的「Structured」（视频大概不讲）：
+  - **Structured types**：ARRAY、OBJECT、MAP，声明了元素 / 键 / 值的类型（如 ARRAY(NUMBER)、MAP(VARCHAR, VARCHAR)）；MAP 只有 structured 版本
+  - 和半结构化（VARIANT 里的 OBJECT / ARRAY）的区别：半结构化不声明类型；取不存在的键，structured 编译时报错，半结构化返回 NULL
+  - 普通表可以有 structured type 的列；dynamic、hybrid、external 表不支持
+
+### 导入（95 讲）
+- [ ] **95. Data Transformations Introduction** — 本章目录
+
+### 函数 Functions（96～97 讲）
+- [ ] **96. Summary of Snowflake Functions**
+- ⭐⭐⭐ [Summary of functions](https://docs.snowflake.com/en/sql-reference/intro-summary-operators-functions) — 按输入输出分类：
+
+  | 类别 | 输入 → 输出 | 例 |
+  |---|---|---|
+  | **Scalar** | 一行 → 一个值 | UPPER、TO_DATE |
+  | **Aggregate** | 多行 → 一行 | SUM、COUNT、APPROX_COUNT_DISTINCT |
+  | **Window** | 每行看它所在的窗口 → **每行一个结果** | ROW_NUMBER、RANK、LAG、SUM() OVER |
+  | **Table** | 返回一组行，在 FROM 里用 **TABLE(…)** 包起来 | FLATTEN、RESULT_SCAN、VALIDATE、INFER_SCHEMA |
+  | **System** | 控制 / 信息，多数以 **SYSTEM$** 开头 | SYSTEM$CANCEL_QUERY、SYSTEM$CLUSTERING_DEPTH |
+
+  - 另外还有自己写的 UDF / UDTF（S2-21）；按用途还分 conversion、string、date & time、semi-structured（S7-93）、file（99 讲）等
+- ⭐⭐⭐ [Aggregate functions](https://docs.snowflake.com/en/sql-reference/functions-aggregation) — 多行进、一行出；输入 0 行也返回一行（一般是 NULL）；忽略 NULL；大多数聚合函数加上 OVER 就能当窗口函数用
+- ⭐⭐⭐ [Window functions](https://docs.snowflake.com/en/sql-reference/functions-window) — 和 GROUP BY 不同，**不合并行**，每一行都有结果；用来算累计（running total）、移动平均、排名
+  - **OVER**（PARTITION BY 分组、ORDER BY 窗口内排序、window frame 行范围），三部分都可选
+  - Window frame：cumulative（从分区开头到当前行）/ sliding（当前行前后固定几行）
+  - 排名：
+
+    | 分数 130、120、110、110、100 | 结果 |
+    |---|---|
+    | **RANK** | 1、2、3、3、**5**（并列后跳号） |
+    | **DENSE_RANK** | 1、2、3、3、**4**（不跳号） |
+    | **ROW_NUMBER** | 1、2、3、4、5（不并列） |
+
+- ⭐⭐ [QUALIFY](https://docs.snowflake.com/en/sql-reference/constructs/qualify) — 按窗口函数的结果过滤，就像 HAVING 之于 GROUP BY；执行顺序 FROM → WHERE → GROUP BY → HAVING → 窗口函数 → **QUALIFY** → DISTINCT → ORDER BY → LIMIT
+- ⭐⭐ [Conversion functions](https://docs.snowflake.com/en/sql-reference/functions-conversion)
+  - 显式转换三种写法：CAST、`::`、TO_类型 函数（如 TO_DATE；DATE() 和 TO_DATE 一样）；转不了就**报错**
+  - **TRY_** 版本（TRY_CAST、TRY_TO_DATE、TRY_TO_NUMBER…）：转不了返回 **NULL**，不报错；只接受**字符串**输入
+- 📝 [Q77](题库.md#q77) TRY_TO_DATE（干扰项：DATE()、`::DATE`、TO_DATE 转不了都报错）
+
+- [ ] **97. Estimation Functions**
+- ⭐⭐⭐ [Estimating the number of distinct values](https://docs.snowflake.com/en/user-guide/querying-approximate-cardinality) 等 4 页 — 大数据上用近似算法，**更快、更省内存**，结果有一点误差：
+
+  | 估算什么 | 算法 | 函数 | 对应的精确算法 |
+  |---|---|---|---|
+  | 不同值的个数 | **HyperLogLog** | **APPROX_COUNT_DISTINCT**（= HLL） | COUNT(DISTINCT) |
+  | 两个集合的相似度 | **MinHash** | **MINHASH** + **APPROXIMATE_SIMILARITY**（= APPROXIMATE_JACCARD_INDEX） | Jaccard 指数 |
+  | 出现最多的值 | **Space-Saving** | **APPROX_TOP_K** | — |
+  | 百分位数 | **t-Digest** | **APPROX_PERCENTILE** | — |
+
+  - HyperLogLog 平均相对误差约 **1.62%**
+  - 都是聚合函数
+  - **State 函数**：_ACCUMULATE 存中间状态 → _COMBINE 合并多个状态 → _ESTIMATE 从状态算结果（HLL、APPROX_TOP_K、APPROX_PERCENTILE 都有；MinHash 是 MINHASH + MINHASH_COMBINE）；用于增量数据，比如每天存一份状态，月底合起来算整月的去重数
+
+### 抽样 Sampling（98 讲）
+- [ ] **98. Table Sampling**
+- ⭐⭐⭐ [SAMPLE / TABLESAMPLE](https://docs.snowflake.com/en/sql-reference/constructs/sample) — 从表里随机取一部分行；SAMPLE 和 TABLESAMPLE 是同义词
+
+  | 方法 | 怎么抽 | 特点 |
+  |---|---|---|
+  | **BERNOULLI**（= ROW，**默认**） | 每一**行**按 p% 的概率入选 | 可以指定固定行数 |
+  | **SYSTEM**（= BLOCK） | 每一**块**（通常是一个 micro-partition）按 p% 的概率入选 | 通常**更快**；小表上可能有偏差；可以用 SEED |
+
+  - 两种指定方式：
+    - 比例 p（0～100）：行数**接近** p%，不是正好
+    - 固定行数 `N ROWS`（0～**1,000,000**）：表比 N 大就正好 N 行，比 N 小就返回整张表；只能用 BERNOULLI / ROW，不能用 SYSTEM / BLOCK 和 SEED
+  - **SEED**（= REPEATABLE）：同样的 seed、表数据没变 → 每次抽到同样的样本；**只能用于 SYSTEM / BLOCK**；不能用在 view、子查询上
+  - 不用 SEED 时每次结果都不一样
+  - SAMPLE 只作用于它前面紧跟的那张表；对 join 的结果抽样只能用 BERNOULLI、不带 seed，而且是 join 做完再抽，**不会减少 join 的开销**
+
+### 非结构化数据 Unstructured Data（99～101 讲）
+- [ ] **99. Unstructured File Functions**
+- ⭐⭐⭐ [Introduction to unstructured data](https://docs.snowflake.com/en/user-guide/unstructured-intro) — 没有固定结构的数据，如图片、音频、视频、PDF
+  - 放在内部或外部 stage；用 URL 访问；用 directory table 管理文件清单（100 讲）
+  - 处理：Java / Python / Scala 的 UDF、UDTF、存储过程（SnowflakeFile 类读文件）；AI 函数如 AI_PARSE_DOCUMENT（S3）
+  - 内部 stage 的文件要用 URL 访问，建 stage 时设 **SNOWFLAKE_SSE**（服务端加密；默认的 SNOWFLAKE_FULL 有客户端加密，URL 读不了；见 S7-81）
+- ⭐⭐⭐ 三种 URL：
+
+  | | **Scoped URL** | **File URL** | **Pre-signed URL** |
+  |---|---|---|---|
+  | 函数 | BUILD_SCOPED_FILE_URL | BUILD_STAGE_FILE_URL | GET_PRESIGNED_URL |
+  | 有效期 | **24 小时**（跟结果缓存一样长） | **永久** | 自己设（默认 1 小时，最长 7 天） |
+  | 谁能用 | **只有生成它的用户** | 对 stage 有权限的角色（外部 stage USAGE / 内部 stage READ） | **拿到链接的任何人，不用登录** |
+  | 用途 | 临时给人访问；通过 secure view 共享 | 自建应用要永久链接 | BI 工具、报表 |
+
+  - 通过 share 的 secure view 共享文件：用 scoped URL（或 pre-signed URL），**不能用 file URL**；consumer 查 view 时才生成 URL
+  - 把文件位置传给 UDF 时，文档建议总是用 scoped URL
+- ⭐⭐ [File functions](https://docs.snowflake.com/en/sql-reference/functions-file) — 除了上面三个 URL 函数，还有 GET_STAGE_LOCATION（stage 的 URL）、GET_RELATIVE_PATH（绝对路径 → 相对路径）、GET_ABSOLUTE_PATH（相对路径 → 绝对路径）
+
+- [ ] **100. Directory Tables**
+- ⭐⭐⭐ [Directory tables](https://docs.snowflake.com/en/user-guide/data-load-dirtables) — 叠在 stage 上的隐式对象（不是单独的数据库对象，没有自己的权限），记录 stage 里的**文件清单**；内部、外部 stage 都支持（考试说明归在 3.1「Create and use stages」）
+  - 建 stage 时或之后用 DIRECTORY = (ENABLE = TRUE) 开启
+  - 用 `DIRECTORY(@stage)` 查：每个文件一行，有相对路径、大小、最后修改时间、MD5、FILE_URL 等
+  - 刷新：手动 ALTER STAGE … REFRESH；外部 stage 可以 AUTO_REFRESH（靠云的事件通知）；内部 stage 只能手动（内部 stage 自动刷新是预览，不考）
+  - 用途：查 stage 里有哪些文件（Q50）；和 Snowflake 表 join，做非结构化数据的 view（Q58）；配合 Snowpark 做文件处理 pipeline
+  - 费用：自动刷新按 Snowpipe 计费，手动刷新算 cloud services
+- ⭐⭐ [Stream on directory table](https://docs.snowflake.com/en/user-guide/data-load-dirtables-pipeline) — 在 stage 上建 stream（CREATE STREAM … ON STAGE），记录 directory table 的变化（新增的文件）；配合 Task + UDF 做文件处理 pipeline，新文件一到就处理
+- 📝 [Q50](题库.md#q50) Directory Table（干扰项：Information Schema 里没有 stage 文件清单）
+- 📝 [Q58](题库.md#q58) Directory Table 用途（干扰项 A 查外部的结构化数据是 External table；D 目录表没有自己的权限）
+
+- [ ] **101. File Support REST API**
+- ⭐⭐ [REST API for unstructured data](https://docs.snowflake.com/en/user-guide/data-load-unstructured-rest-api) — **GET /api/files/**：从内部或外部 stage 下载文件
+  - 请求里放 scoped URL 或 file URL（pre-signed URL 不用这个 API，直接打开就能下载）
+  - 认证：OAuth 或 key pair（JWT）
+  - 权限：scoped URL 只有生成它的用户能用；file URL 要求角色对 stage 有权限（外部 stage USAGE / 内部 stage READ）
+
+- [ ] **小测试6: Data Transformations Quiz**
 
 ### 📝 本章题目（题库）
 
 | 讲次 | 题号 | 知识点 | 还需 |
 |---|---|---|---|
-| S8 | [Q77](题库.md#q77) | TRY_TO_DATE |  |
+| S8-96 | [Q77](题库.md#q77) | TRY_TO_DATE |  |
+| S8-100 | [Q50](题库.md#q50) | Directory Table |  |
+| S8-100 | [Q58](题库.md#q58) | Directory Table 用途 |  |
 
-Q74 / Q75 / Q78 已挪到 S7 的 91～93 讲（半结构化数据）。
+- Q74 / Q75 / Q78（半结构化）在 S7 的 91～93 讲。
+- [Q85](题库.md#q85)（SCD Type 2）标签里有 S8，但 S8 各讲都没讲 MERGE，S2-25 学完就能做。
 
 ## セクション9: Storage, Data Protection & Data Sharing
 
-- ⭐⭐⭐ [Time Travel](https://docs.snowflake.com/en/user-guide/data-time-travel) — 0～90 天、UNDROP、AT / BEFORE
-- ⭐⭐⭐ [Fail-safe](https://docs.snowflake.com/en/user-guide/data-failsafe) — 7 天，仅 Snowflake 可恢复
-- ⭐⭐⭐ [Table Storage Considerations](https://docs.snowflake.com/en/user-guide/tables-storage-considerations) — Permanent / Transient / Temporary
-- ⭐⭐⭐ [Cloning Considerations](https://docs.snowflake.com/en/user-guide/object-clone) — Zero-copy clone
-- ⭐⭐⭐ [Secure Data Sharing](https://docs.snowflake.com/en/user-guide/data-sharing-intro) — Share、Reader Account
-- ⭐⭐ [Collaboration 总览](https://docs.snowflake.com/en/guides-overview-sharing)
-- ⭐⭐ [What are listings?](https://other-docs.snowflake.com/en/collaboration/collaboration-listings-about) — Marketplace
-- ⭐⭐ [Replication & Failover](https://docs.snowflake.com/en/user-guide/account-replication-intro)
-- ⭐ [Client Redirect](https://docs.snowflake.com/en/user-guide/client-redirect)
+按课程每一讲对应官方文档（102～116 讲共 15 讲 + 小测试7）。笔记是 Claude 按官方文档预写的草稿（2026-12-09 核对），看完每讲视频对照着改。题目按讲次归属是根据课程标题和文档内容推测的，看完如发现不符再调整。
 
-### 📝 本章题目（题库）
+### 📌 考试说明对照
 
-| 讲次 | 题号 | 知识点 | 还需 |
-|---|---|---|---|
-| S9 | [Q5](题库.md#q5) | 哪些对象可 UNDROP | S2-14 |
-| S9 | [Q10](题库.md#q10) | Zero-copy Clone 后的存储 |  |
-| S9 | [Q20](题库.md#q20) | 跨云 Failover Group |  |
-| S9 | [Q26](题库.md#q26) | TABLE_STORAGE_METRICS |  |
-| S9 | [Q86](题库.md#q86) | 克隆的 Task 初始状态 | S2-25 |
-| S9 | [Q94](题库.md#q94) | SECURE_OBJECTS_ONLY ⚠️ |  |
-| S9 | [Q95](题库.md#q95) | Marketplace 消费者 |  |
-| S9 | [Q96](题库.md#q96) | Public Listing ⚠️ |  |
-| S9 | [Q97](题库.md#q97) | Secure View 共享 | S2-15 |
-| S9 | [Q98](题库.md#q98) | 跨数据库 Share |  |
-| S9 | [Q99](题库.md#q99) | Listing 消费者能做什么 |  |
-| S9 | [Q100](题库.md#q100) | 同区域账号间共享 |  |
-| S9 | [Q104](题库.md#q104) | Replication & Failover Groups |  |
-| S9 | [Q113](题库.md#q113) | REFERENCE_USAGE |  |
-| S9 | [Q114](题库.md#q114) | Limited Trial Listing |  |
-| S9 | [Q115](题库.md#q115) | Private Listing 发布前步骤 |  |
-| S9 | [Q116](题库.md#q116) | 共享数据的消费者成本 | S2-31 |
+依据 [SnowProCoreStudyGuideC03.pdf](SnowProCoreStudyGuideC03.pdf)。本章对应 **Domain 5.0 Data Collaboration**（占 10%）全部，加上 2.2 的 Data replication and failover、1.5 的 Micro-partitions。
 
-⚠️ = 给出的答案与社区投票不一致或有争议，详见题库中的说明。
+| 考点（考试说明原文） | 本章位置 |
+|---|---|
+| **5.1 Explain data collaboration and protection** | |
+| Data replication and failover（2.2 也有） | 109 讲 |
+| Secure data sharing features | 111 讲 |
+| Cloning | 107～108 讲 |
+| Time Travel、Fail-safe | 105～106 讲 |
+| **5.2 Explain Snowflake's data sharing capabilities** | |
+| Accounts：Provider、Consumer、Reader accounts | 111 讲 |
+| Secure Data Sharing、Sharing and resharing、Direct shares | 111～112 讲 |
+| Data clean rooms | 115 讲 |
+| **5.3 Share data using the Snowflake Marketplace and listings** | |
+| Snowflake Marketplace、Listings（Private、Public） | 113 讲 |
+| Native Apps | 114 讲 |
+| **1.5 Micro-partitions、Table types** | 103～104 讲（S2-8、S6-75 已写过）；表类型的 Time Travel / Fail-safe 天数见 105 讲（S2-14 已写过） |
+| **2.3 ACCOUNT_USAGE schema**（存储用量视图） | 110 讲 |
+
+Data Exchange（116 讲）考试说明里没有。
+
+### 📌 速记：看题眼选功能
+
+| 题眼 | 选 | 题 |
+|---|---|---|
+| 误删的表 / schema / 数据库要找回 | UNDROP（Time Travel 期内） | Q5 |
+| 查某个时间点之前的数据 | AT / BEFORE（TIMESTAMP / OFFSET / STATEMENT） | — |
+| 90 天 Time Travel 最低版本 | Enterprise | Q4 |
+| 表没设保留期，schema 5 天、数据库 10 天 | 继承最近的上层：5 天 | Q16 |
+| Time Travel 过期了还想恢复 | Fail-safe：7 天，只能找 Snowflake Support | — |
+| 降低 CDP（Time Travel + Fail-safe）存储费，还要保留一点保护 | Transient 表（没有 Fail-safe） | Q19 |
+| 复制一份环境，不想多花存储 | Zero-copy clone | — |
+| 克隆后改了一部分数据，存储怎么算 | 只有改过的部分另占存储 | Q10 |
+| 克隆出来的 task | 默认 suspended | Q86 |
+| 克隆出来的 stream 查不到记录 | 克隆里的未消费记录读不到 | 考试说明样题 2 |
+| 整个云厂商出故障也要能切换 | Failover group 到另一个区域 + 另一个云 | Q20 / Q104 |
+| 故障切换后客户端不用改连接地址 | Client Redirect（connection 对象） | — |
+| 一张表最详细的存储信息（含 Time Travel / Fail-safe 字节） | TABLE_STORAGE_METRICS | Q26 |
+| 只共享表的一部分行 / 列 | Secure view | Q97 |
+| 共享的 secure view 引用了别的数据库 | 给 share 授 REFERENCE_USAGE | Q113 / Q98 |
+| 共享非 secure 的 view | SECURE_OBJECTS_ONLY = FALSE | Q94 |
+| 同区域两个账号之间给数据 | Direct share | Q100 |
+| 对方没有 Snowflake 账号 | Reader account（provider 付算力） | — |
+| consumer 查共享数据付什么钱 | 只付自己仓库的算力，不付存储 | Q116 |
+| 共享给别的区域 / 别的云 | 先 replication，或用 listing（Cross-Cloud Auto-Fulfillment） | — |
+| 让所有账号都能拿到 | Public listing（Snowflake Marketplace） | Q96 |
+| 只给指定的几个账号 | Private listing（Who can access 里填组织名和账号名） | Q115 |
+| 一段时间内先试用一部分数据 | Limited trial listing | Q114 |
+| 把数据 + 代码逻辑打包，装进别人的账号 | Native App | — |
+| 双方合起来分析，但都不让对方看原始数据 | Data clean room | — |
+
+### 存储层 Storage Layer（102～104 讲）
+- [ ] **102. Storage, Data Protection & Data Sharing Introduction** — 本章目录
+- [ ] **103. Storage Layer Overview**
+- ⭐⭐ [Key Concepts & Architecture](https://docs.snowflake.com/en/user-guide/intro-key-concepts)（Database storage 一节）— 数据加载进表时，Snowflake 把它整理成内部优化的、**压缩的、列式**格式，存在云存储里；自动切成微分区（S2-8 已写）
+- 存储按**压缩后**的大小计费（110 讲）
+
+- [ ] **104. Micro-partitions**
+- ⭐⭐⭐ [Micro-partitions & Data Clustering](https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions) — 要点在 S2-8、S6-75 写过：50～500 MB（未压缩）、列式、自动划分、不可变、每个微分区记着元数据（值的范围、不同值的个数）
+- 和本章的关系：微分区不可变，改数据 = 写新的微分区，旧的留给 **Time Travel → Fail-safe**（105 讲）；克隆就是共用同一批微分区（107 讲）
+
+### 数据保护 Time Travel / Fail-safe / Cloning（105～108 讲）
+- [ ] **105. Time Travel & Fail-Safe**
+- ⭐⭐⭐ [Understanding & using Time Travel](https://docs.snowflake.com/en/user-guide/data-time-travel)
+  - 用途：恢复误删的对象；拷贝 / 备份过去某个时间点的数据；分析一段时间内数据怎么变的
+  - **AT / BEFORE**：写在 SELECT、CREATE … CLONE 的对象名后面；三种参数 **TIMESTAMP**、**OFFSET**（距现在多少秒，写负数）、**STATEMENT**（query ID）；BEFORE(STATEMENT => id) = 那条语句执行之前；超出保留期就报错
+  - **保留期 DATA_RETENTION_TIME_IN_DAYS**：默认 **1 天**；设成 0 = 关掉 Time Travel
+
+    | | Standard | Enterprise 及以上 |
+    |---|---|---|
+    | Permanent 表 | 0 或 1 天 | **0～90 天** |
+    | Transient / Temporary 表 | 0 或 1 天 | 0 或 1 天 |
+
+  - 账号、数据库、schema、表上都能设；**数据库 / schema 上设了，里面新建的对象默认继承**（最近的上层优先，Q16）；账号默认值由 ACCOUNTADMIN 设；**MIN_DATA_RETENTION_TIME_IN_DAYS**（账号级）设下限，实际保留期 = 两者取大
+  - 改保留期：调长 → 还在 Time Travel 里的数据留得更久；调短 → 超出新期限的数据移进 Fail-safe
+  - 删数据库 / schema 时，子对象自己设的保留期**不算数**，跟父对象一样
+  - **UNDROP**：恢复 Time Travel 期内删掉的对象，常考 **TABLE / SCHEMA / DATABASE**（还有 dynamic table、Iceberg 表、tag 等）；**view、materialized view 不在 UNDROP 的列表里**；同名对象已经存在会失败，要先改名；保留期是 0 的对象恢复不了
+- ⭐⭐⭐ [Understanding & viewing Fail-safe](https://docs.snowflake.com/en/user-guide/data-failsafe)
+  - Time Travel 结束后紧接着的 **7 天**，**不能配置**；只有 **Permanent 表**有（Transient、Temporary 没有）
+  - 只能**找 Snowflake Support** 恢复；best effort，要几小时到几天；不是给用户查历史数据用的
+- ⭐⭐ [Continuous Data Protection](https://docs.snowflake.com/en/user-guide/data-cdp) — Time Travel 和 Fail-safe 都要额外的存储费（110 讲）；Transient 表没有 Fail-safe，就没有 Fail-safe 费用
+- 📝 [Q4](题库.md#q4) 90 天 Time Travel → Enterprise（主归属 S2-11）
+- 📝 [Q5](题库.md#q5) 能 UNDROP 的：Permanent 表、Transient 表（干扰项：view、MV 不能 UNDROP；Temporary 表会话结束就没了）
+- 📝 [Q16](题库.md#q16) schema 5 天、数据库 10 天 → 新表继承 schema 的 5 天（主归属 S2-19）
+- 📝 [Q19](题库.md#q19) Transient：还有 Time Travel，但没有 Fail-safe 费用（干扰项：Temporary 会话结束就没了，谈不上保护；External 表的数据不在 Snowflake 里）（主归属 S2-14）
+
+- [ ] **106. Time Travel - Hands-on** — 实操（AT / BEFORE 查历史数据、UNDROP），考点见 105 讲
+
+- [ ] **107. Cloning**
+- ⭐⭐⭐ [CREATE … CLONE](https://docs.snowflake.com/en/sql-reference/sql/create-clone) / [Cloning considerations](https://docs.snowflake.com/en/user-guide/object-clone)
+  - **Zero-copy clone**：克隆时和源对象共用同一批微分区，**不占额外存储**；之后对克隆的修改写成新的微分区，**只有这部分另算存储**（Q10）
+  - 克隆可写，和源对象**互相独立**：改一边，另一边不变
+  - 能克隆：数据库、schema、表（含 dynamic table）、stream、task、stage、file format、sequence、alert 等；克隆数据库 / schema 会**连里面的对象一起克隆**
+  - 不克隆：**external table**；**内部 named stage**（默认不克隆）；引用内部 stage 的 pipe
+  - 权限：克隆数据库 / schema 时，**子对象**的授权跟着过去，数据库 / schema 本身的授权不带；单独克隆一张表默认不带授权（加 **COPY GRANTS** 才带，OWNERSHIP 除外）
+  - 克隆后的状态：
+    - **Task**：默认 **suspended**（Q86）
+    - **Stream**：克隆里的**未消费记录读不到**（考试说明样题 2）
+    - **Pipe**：AUTO_INGEST = FALSE 的默认暂停
+    - **Automatic Clustering**：默认暂停（S6-76）
+    - **Load metadata 不跟着克隆**：源表加载过的文件，克隆表还能再加载一次
+  - 和 Time Travel 合用：`CREATE … CLONE … AT / BEFORE (…)` 克隆过去某个时间点的数据库 / schema / 表
+  - 克隆很快但不是瞬间完成，不锁源对象；克隆过程中源对象上的 DML 不会进克隆
+- 📝 [Q10](题库.md#q10) 克隆后改 10% → 只有改过的数据另占存储（干扰项 A「只存元数据」是刚克隆完、还没改的时候）
+- 📝 [Q86](题库.md#q86) 克隆的 task → Suspended
+
+- [ ] **108. Cloning - Hands-on** — 实操，考点见 107 讲
+
+### 复制 Replication（109 讲）
+- [ ] **109. Replication**
+- ⭐⭐⭐ [Introduction to replication and failover](https://docs.snowflake.com/en/user-guide/account-replication-intro)
+  - 把源账号的对象复制到**同一个组织**的其他账号；**能跨区域、跨云**
+  - 两种组：
+
+    | | Replication group | Failover group |
+    |---|---|---|
+    | 是什么 | 一组对象作为整体复制到目标账号 | 能**故障切换**的 replication group |
+    | 目标账号里 | 只读 | 只读；**提升（promote）**成 primary 后可读写 |
+    | 版本 | 数据库、share 的复制：所有版本 | **Business Critical 及以上** |
+
+  - 复制账号级对象（用户、角色、仓库、resource monitor、network policy、integration 等）也要 **Business Critical 及以上**
+  - Secondary 对象**只读**；用 **REPLICATION_SCHEDULE** 定时刷新（也能手动刷新）；同一个组里的对象保证是同一时间点的
+  - 不复制：temporary 表、external table；**从 share 建的数据库**（imported database）不能复制；Time Travel / Fail-safe 数据两边各管各的
+  - 费用：**数据传输 + 刷新用的算力**，都算在**目标账号**上；目标账号还付副本的存储费
+- ⭐⭐ [Client Redirect](https://docs.snowflake.com/en/user-guide/client-redirect) — **Business Critical 及以上**；用 **connection** 对象生成一个不带账号名的 URL；故障切换时把另一个区域的 connection 提升为 primary，客户端还用同一个 URL，自动连过去
+- 跨区域共享数据也要靠复制：direct share 只能给同区域的账号（111 讲）
+- 📝 [Q20](题库.md#q20) 云厂商出故障 → failover group 到另一个区域 + 另一个云（干扰项 C 同区域同云挡不住云厂商故障；D 克隆还在同一个账号里）
+- 📝 [Q104](题库.md#q104) Replication and failover groups（干扰项：Snowgrid 是 Snowflake 跨云跨区域技术的名字，不是要配置的功能；Data clean rooms 是合作分析用的）
+
+### 存储计费 Storage Billing（110 讲）
+- [ ] **110. Storage Billing**
+- ⭐⭐⭐ [Understanding storage cost](https://docs.snowflake.com/en/user-guide/cost-understanding-data-storage)
+  - 收费的存储：stage 里的文件（加载 / 卸载用的）、表的数据（含 **Time Travel** 历史数据）、**Fail-safe** 数据、克隆还在引用的已删数据
+  - 按每天**压缩后**的存储量算**月平均**，每 TB 固定单价（Capacity / On Demand、地区不同，单价不同）
+  - Time Travel / Fail-safe 一般只存改过的部分；**表被 DROP 或 TRUNCATE 时才存整张表**
+  - 内部 stage 里的文件只收普通存储费，没有 Time Travel / Fail-safe 费用
+- ⭐⭐⭐ [Data storage considerations](https://docs.snowflake.com/en/user-guide/tables-storage-considerations)
+  - 克隆的存储：**字节归最初写入它的那张表**，也算在那张表上；源表删掉、克隆还在用的部分记为 RETAINED_FOR_CLONE_BYTES
+  - 频繁更新的表，Time Travel + Fail-safe 的存储可能比活跃数据大很多倍
+  - 短命的表（不到 1 天，如 ETL 中间表）建成 **transient**，省掉 Fail-safe 费用；长期用的表（如事实表）要用 permanent
+- 查存储用量（ACCOUNT_USAGE 里）：
+
+  | 视图 | 粒度 | 内容 |
+  |---|---|---|
+  | **TABLE_STORAGE_METRICS** | **每张表** | ACTIVE_BYTES、TIME_TRAVEL_BYTES、FAILSAFE_BYTES、RETAINED_FOR_CLONE_BYTES；**已经删了、还在收费的表也在里面**；Information Schema 里也有 |
+  | STORAGE_USAGE | 整个账号，每天 | 表、内部 stage、Fail-safe 的平均字节数 |
+  | DATABASE_STORAGE_USAGE_HISTORY | 每个数据库，每天 | 数据（含 Time Travel）、Fail-safe 的平均字节数 |
+
+- 📝 [Q26](题库.md#q26) 一张表最详细的存储信息 → TABLE_STORAGE_METRICS（干扰项：STORAGE_USAGE 是整个账号的；SHOW TABLES、DESC TABLE 看不到 Time Travel、Fail-safe 的字节数）
+
+### 数据共享 Secure Data Sharing（111～112 讲）
+- [ ] **111. Secure Data Sharing**
+- ⭐⭐⭐ [About Secure Data Sharing](https://docs.snowflake.com/en/user-guide/data-sharing-intro)
+  - **不复制、不移动数据**：consumer 直接读 provider 的数据，provider 一改 consumer 马上看到
+  - **Provider**：建 share，付**存储费**；**Consumer**：从 share 建数据库，**只付自己仓库的算力**，不占存储
+  - 共享出去的对象全部**只读**
+  - 四种共享方式：
+
+    | | 是什么 |
+    |---|---|
+    | **Direct share** | 把 share 直接给**同区域**的指定账号 |
+    | **Listing** | share + 元数据（描述、样例查询等）做成数据产品；能跨区域、上 Marketplace、收费（113 讲） |
+    | Data Exchange | 自己拉一组账号，在组里发布（116 讲，不考） |
+    | Data clean room | 合起来分析，看不到对方的原始数据（115 讲） |
+
+- ⭐⭐⭐ [Provider：建 share](https://docs.snowflake.com/en/user-guide/data-sharing-provider)
+  - **Share** 是一个有名字的对象，装着：数据库 / schema / 对象上的权限 + 能访问的 consumer 账号
+  - 只有 **ACCOUNTADMIN** 或有 **CREATE SHARE** 权限的角色能建 share
+  - 能共享：表、dynamic table、external table、Iceberg 表、**secure view**、secure MV、UDF 等；官方**强烈推荐共享 secure view / secure UDF，不要直接共享表**（Q97）
+  - **SECURE_OBJECTS_ONLY**：默认 TRUE，只能放 secure 对象；设成 FALSE 才能放**非 secure 的 view、UDF**；设了 FALSE 就改不回来（S4 secure view 笔记也写了）
+  - **多个数据库**：一个 share 只能对**一个**数据库授 USAGE；secure view 引用了别的数据库时，给 share 授那些数据库的 **REFERENCE_USAGE**（[文档](https://docs.snowflake.com/en/user-guide/data-sharing-multiple-db)，Q113）
+  - 也能通过 **database role** 把权限授给 share（S4 已写）
+- ⭐⭐⭐ [Consumer：用共享的数据](https://docs.snowflake.com/en/user-guide/data-share-consumers)
+  - `CREATE DATABASE … FROM SHARE` 建一个**只读**的 imported database；**一个 share 在一个账号里只能建一个数据库**
+  - 不能：增删改数据、在里面建对象、克隆、Time Travel、复制
+  - 要让本账号的其他角色能查：授 **IMPORTED PRIVILEGES**
+  - **Resharing**：provider 允许的话，consumer 可以在自己的库里建 secure view，把数据再共享给**同一组织**的账号；组织外不行
+- ⭐⭐⭐ [Reader accounts](https://docs.snowflake.com/en/user-guide/data-sharing-reader-create)
+  - 给**没有 Snowflake 账号**的 consumer 用；provider 建（CREATE MANAGED ACCOUNT … TYPE = READER）、拥有、管理
+  - **provider 付 reader account 里仓库的全部算力**（可以用 resource monitor 限制）
+  - 只能读建它的那个 provider 的数据；不能加载、修改数据（INSERT、UPDATE、COPY INTO 表都不行）
+- 跨区域 / 跨云：direct share **只能给同区域**的账号；别的区域要先用 **replication** 把数据库和 share 复制过去（109 讲），或者用带 **Cross-Cloud Auto-Fulfillment** 的 listing（113 讲）
+- 📝 [Q94](题库.md#q94) SECURE_OBJECTS_ONLY = FALSE ⚠️ 单选题却给了 ABD；文档：FALSE 以后能放非 secure 的 view 和 UDF，stored procedure、storage integration 都共享不了 → 单选选 **A**（文档举的例子就是 non-secure views）
+- 📝 [Q97](题库.md#q97) 共享一部分数据 → secure view（干扰项：dynamic table、external table 都不是用来限定共享范围的）
+- 📝 [Q98](题库.md#q98) 跨两个数据库的 share → A（share 是账号级对象）⚠️ 文档：一个 share 只能对一个数据库授 USAGE，另一个库授 REFERENCE_USAGE，所以 A「两个库都授 USAGE」不完全对；B / C / D 更不对，按排除选 A
+- 📝 [Q100](题库.md#q100) 同区域两个账号 → data share（干扰项 A 克隆不能跨账号；D reader account 是给没有 Snowflake 账号的人用的）
+- 📝 [Q113](题库.md#q113) REFERENCE_USAGE
+- 📝 [Q116](题库.md#q116) consumer 只付算力（干扰项 D：数据不会复制到 consumer 的账号，不占存储）（还需 S2-31）
+
+- [ ] **112. Secure Data Sharing - Hands-on** — 实操（建 share → 授权 → 加账号、reader account），考点见 111 讲
+
+### Marketplace / Native Apps / Clean Rooms / Data Exchange（113～116 讲）
+- [ ] **113. Data Marketplace Hands-on**
+- ⭐⭐⭐ [About listings](https://docs.snowflake.com/collaboration/collaboration-listings-about)
+  - **Listing** = 加强版的 Secure Data Sharing（同样是 provider / consumer）：share + 标题、描述、样例 SQL、data dictionary 等元数据；能**跨区域 / 跨云**、能收费、能看使用情况
+  - 两种：
+
+    | | 给谁 |
+    |---|---|
+    | **Private listing** | 指定的账号（哪个区域都行） |
+    | **Public listing** | 发在 **Snowflake Marketplace** 上，所有账号都能看到、都能拿 |
+
+  - 访问方式：**Free**（直接拿全部）/ **Limited trial**（马上能用一部分，要完整的得 **Request**；试用期 1～90 天）/ **Paid**
+  - 发布：free 的 private listing 要在 **Who can access** 里填 consumer 的**组织名和账号名**；public 或收费的要先建 **provider profile**；Marketplace 上的 listing 要经过 Snowflake **审核**
+  - **Cross-Cloud Auto-Fulfillment**：自动把数据产品复制到 consumer 所在的区域，provider 不用自己复制；复制的费用 provider 付
+- ⭐⭐ [Consumer：拿 listing](https://docs.snowflake.com/collaboration/consumer-listings-access) — 点 **Get**，数据变成自己账号里的一个只读数据库，用自己的仓库查、能和自己的数据 join；limited trial 可以 **Request** 完整数据
+- 📝 [Q95](题库.md#q95) Marketplace 的数据能和自己的环境集成（干扰项：不能再发布、不能改 provider 的结构）
+- 📝 [Q96](题库.md#q96) 同区域「任何账号」都能拿 → public listing ⚠️ 社区 B 100%；但 direct share 要 provider 一个个加账号，做不到「任何账号」；public listing 发在 Marketplace 上谁都能拿 → 按文档倾向题库给的 **A**
+- 📝 [Q99](题库.md#q99) consumer 能 request 数据（干扰项：发布 listing、拿它再做 listing、设访问的安全参数，都是 provider 的事）
+- 📝 [Q114](题库.md#q114) Limited trial listing
+- 📝 [Q115](题库.md#q115) 发布 private listing 前，在 Who can access 里填 consumer 的组织名和账号名
+
+- [ ] **114. Native App Framework [COF-C03]**
+- ⭐⭐⭐ [About the Snowflake Native App Framework](https://docs.snowflake.com/en/developer-guide/native-apps/native-apps-about) — 把**数据 + 业务逻辑**（Streamlit 界面、stored procedure、函数）打包成应用，分享给别的 Snowflake 账号
+  - **Application package**（provider 这边）：装着数据内容、应用逻辑、元数据、setup script，还有版本（versions / patches）
+    - **Manifest file**：应用的配置（setup script 在哪、版本等）
+    - **Setup script**：consumer 安装、升级时执行的 SQL
+  - **Application 对象**（consumer 这边）：装在 **consumer 账号**里的数据库对象（考试说明 1.3 的 Applications）
+  - 发布：通过 **Snowflake Marketplace** 或 **private listing**；可以免费也可以收费
+  - provider 发新版本 / 补丁，逐步推给 consumer
+
+- [ ] **115. Data Clean Rooms [COF-C03]**
+- ⭐⭐⭐ [Snowflake Data Clean Rooms](https://docs.snowflake.com/en/user-guide/cleanrooms/about) — 多方的数据放在一起分析，但**谁都看不到对方的原始数据**，只能拿到**聚合结果**
+  - 能跑哪些分析由**模板（template）**事先定好
+  - 用法：Snowsight 里的界面（点选），或者开发者 API
+  - 版本：提供数据的一方要 **Enterprise**；只跑分析的一方 Standard 也行
+  - 费用：跑分析的一方付
+  - 文档里的角色：owner（建 clean room）、data provider（提供数据）、analysis runner（跑分析）
+
+- [ ] **116. Data Exchange**（Data Exchange 不在考试说明里，跳过）
+- ⭐ [Data Exchange](https://docs.snowflake.com/en/user-guide/data-exchange) — 自己建的数据中心，只有**邀请进来的成员**能用，管理员决定谁当 provider、谁当 consumer；不是所有账号都开通（只用来排除 Q96 的干扰项 C）
+
+- [ ] **小测试7: Storage, Data Protection & Data Sharing**
