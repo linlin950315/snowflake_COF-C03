@@ -21,7 +21,7 @@ DOMAINS = {
     "5": "D5 数据协作 10%",
 }
 
-CARD_RE = re.compile(r"^\*\*(S\d+-\d+)\s*(?:🔴)?\s*\*\*\s*(?:🔴)?\s*(?:`(\d+\.\d+)`)?\s*(.*)$")
+CARD_RE = re.compile(r"^\*\*((?:S\d+|JP)-\d+)\s*(?:🔴)?\s*\*\*\s*(?:🔴)?\s*(?:`(\d+\.\d+)`)?\s*(.*)$")
 LIST_RE = re.compile(r"^\s*([-*]|\d+\.)\s+(.*)$")
 
 
@@ -108,7 +108,7 @@ def blocks(lines):
 
 
 def section_label(title):
-    m = re.match(r"(S\d+)", title)
+    m = re.match(r"(S\d+|JP)", title)
     label = m.group(1) if m else title
     part = re.search(r"（(前半|后半)", title)
     return f"{label} {part.group(1)}" if part else label

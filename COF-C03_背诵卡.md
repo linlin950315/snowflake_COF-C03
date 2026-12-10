@@ -5,6 +5,8 @@
 > 卡号后面的 `4.3` 是考试大纲的 objective 编号。按 domain 复习时，在本文件里搜「`2.」就能找到 D2 的全部卡。
 > 只放要背的：数字、版本、默认值、易混点、看场景选功能。原理和流程看 [学习清单](COF-C03_学习清单.md) 和 [S_6_串成一条线](S_6_串成一条线.md)。
 > 卡片按考试大纲和官方文档做，题库题号只是出处。
+> **连理由一起说**：真考的选项常是「功能 + because 理由」，同一个功能会配不同的理由。答案里写了「为什么」「干扰项为什么错」的，翻卡时要连理由一起说出来才算记住。
+> 最后一组 **JP** 是日语版考试的术语陷阱（日文 → 是什么），详细对照见 [读题法](COF-C03_读题法.md) 第五节。
 
 ---
 
@@ -39,6 +41,10 @@
 <details><summary>答案</summary>
 
 24 小时（最少就是 24 小时，时长不能改）。每被复用一次，重新计 24 小时，最长到首次执行后 31 天。〔🧪S6 Q9 ❌〕
+
+**区分**：「至少 24 小时」说的是最少保留多久（时长改不了），不是「24 小时一定失效」。让它作废的是数据变了；一直被复用就一直续期，最长 31 天。
+
+**例**：周一 9:00 跑了一次，之后没人再跑 → 周二 9:00 以后过期；每 8 小时跑一次、数据不变 → 一直有效，到首次执行后第 31 天为止。
 
 </details>
 
@@ -189,7 +195,7 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 <details><summary>答案</summary>
 
-每列值的范围（min / max）、不同值的个数，以及其他用于优化的属性。剪枝、`COUNT(*)`、clustering depth 都靠它。〔[Q91](题库.md#q91)〕
+每列值的范围（min / max）、不同值的个数，以及其他用于优化的属性。剪枝、`COUNT(*)`、clustering depth 都靠它。〔[Q91](题库.md#q91) 蒙〕
 
 </details>
 
@@ -199,6 +205,10 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 数据在微分区之间的分布，由数据插入、加载的顺序决定。不是微分区大小、加载频率，也不是一个值在一个微分区里出现几次。〔🧪S6 Q3 ❌❌〕
 
+**区分**：natural clustering = 数据**本来就有**的顺序（按加载顺序自然形成）；clustering key = 你**指定**的顺序，由 Snowflake 帮你重排。
+
+**例**：订单表每天加载当天的订单 → 数据自然按日期排好，查「12 月的订单」只扫少数几个微分区，这就是 natural clustering。后来大量 UPDATE、乱序补数据把日期打散 → 重叠变多，这时才需要给 order_date 定义 clustering key。
+
 </details>
 
 **S6-17**　`1.5`　Snowflake 维护哪些聚类元数据？有没有「跨表 across tables」的？
@@ -206,6 +216,10 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 <details><summary>答案</summary>
 
 按**每张表**维护：微分区总数、互相重叠的微分区数、重叠深度。没有跨表的，看到 across tables 就排除。〔🧪S6 Q4 ❌❌〕
+
+**区分**：聚类元数据只看**一张表内部**的微分区重叠；`SYSTEM$CLUSTERING_INFORMATION` 查的也是一张表。没有任何东西会比较表和表之间的重叠。
+
+**例**：orders 和 customers 两张表的微分区互不相干，「两张表之间的平均重叠」本身就没有意义 → 选项里看到 across tables 直接排除。
 
 </details>
 
@@ -226,6 +240,10 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 - 基数要适中：太低（布尔值）剪枝效果小；太高（纳秒时间戳）就用表达式降低，比如转成日期
 - 多列时按基数**从低到高**排
 
+**区分**：clustering key 能写**表达式**，不只是列名；一张表只能有**一个** clustering key（里面可以有几列），要多个就建多个 MV。
+
+**例**：`CLUSTER BY (region, TO_DATE(event_ts))`：region 基数低放前面，日期放后面；纳秒级的 event_ts 基数太高，转成日期再用。
+
 </details>
 
 **S6-20** 🔴　`4.2`　什么样的表适合定义 clustering key？什么时候该定义？
@@ -236,6 +254,10 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 时机：查询比预期慢或越来越慢、clustering depth 很大。不是所有表都适合，初次聚类和维护都要花钱。
 
+**区分**：看数据量和查询方式，不看行数：大（TB 级）、查得多、改得少、过滤列固定 → 定义；小表、一直在改的表 → 不定义（重新聚类一直花钱）。
+
+**例**：5 TB 的点击日志，每天只追加，报表都按日期过滤 → 适合；100 MB 的维表，或每分钟都在 UPDATE 的表 → 不适合。
+
 </details>
 
 **S6-21** 🔴　`4.2`　哪些查询能从 clustering 受益？
@@ -243,6 +265,10 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 <details><summary>答案</summary>
 
 按 clustering key 过滤的（包括范围、不等式过滤），或按它排序的（ORDER BY、GROUP BY、部分 join）。〔[Q92](题库.md#q92) 蒙〕
+
+**区分**：clustering 帮的是「按 key 过滤（包括范围）或排序」；SOS 帮的是「在很多不同值里找一个具体值」（点查）。
+
+**例**：`WHERE order_date BETWEEN '2026-12-01' AND '2026-12-07'`、`GROUP BY order_date` → clustering；`WHERE email = 'a@b.com'` → SOS。
 
 </details>
 
@@ -254,6 +280,10 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 - 不阻塞 DML
 - **Standard** 版就有
 - 给表定义 clustering key 就自动开启；只在有好处时才重新聚类；可以暂停，暂停期间不收费
+
+**区分**：和 MV 维护、SOS 一样是 serverless（不指定仓库、resource monitor 管不了，花费要用 Budget 看）；不同的是它 **Standard 就有**，MV、SOS 要 Enterprise。
+
+**例**：`ALTER TABLE t CLUSTER BY (d)` 之后就自动开始，不用建 task、不用指定仓库；想省钱就 `ALTER TABLE t SUSPEND RECLUSTER`，暂停期间不收费。
 
 </details>
 
@@ -267,6 +297,10 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 - 高基数：列里不同的值很多（ID、邮箱、UUID）
 - 选 **Search Optimization Service**。基数太高的列不适合直接做 clustering key。〔[Q72](题库.md#q72) ❌〕
 
+**区分**：高基数 + 用等号查一个值 → SOS；基数适中 + 范围过滤或排序 → clustering。ID、UUID 这种基数很高的列，文档说不适合直接当 clustering key。
+
+**例**：10 亿行的用户表，`WHERE user_id = 'u_123'` 只返回 1 行 → SOS。文档的高基数标准：过滤用到的列里，至少一列约 10 万个以上不同值。
+
 </details>
 
 **S6-24** 🔴　`4.2`　SOS 建的数据结构叫什么？记录什么？最低版本？开启要什么权限？除了点查还支持什么？
@@ -277,6 +311,10 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 - Enterprise 及以上
 - 表的 OWNERSHIP + 所在 schema 的 ADD SEARCH OPTIMIZATION；查询只要 SELECT
 - 子串和正则、半结构化数据、地理空间
+
+**区分**：SOS 是**另建**一份 search access path（多占存储，约原表的 1/4）；clustering 是**重排表本身**（基本不多占存储）。两者都是为了少扫微分区。
+
+**例**：search access path 像书后面的索引：查 user_id = 'u_123'，先查它，知道这个值只可能在 3 个微分区里，就只读这 3 个。
 
 </details>
 
@@ -290,6 +328,10 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 - 不能用 UDF、window functions、HAVING、ORDER BY、LIMIT；不能查别的视图或 MV；可以查外部表
 - Enterprise 及以上
 
+**区分**：MV **只能查一张表**、不能 join；普通视图 join 几张表都行。要「多表 join + 预先算好」→ 用 Dynamic Table。
+
+**例**：`SELECT region, SUM(amount) FROM sales GROUP BY region` 可以做成 MV；`sales JOIN customers` 就不行，改用 Dynamic Table。
+
 </details>
 
 **S6-26** 🔴　`4.2`　场景：结果的行比基表少很多、计算量大、基表不常变、只用一张表。选什么？为什么普通视图不行？
@@ -298,6 +340,10 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 MV。普通视图只存一条 SELECT，每次查询都重新算，不会变快。〔[Q76](题库.md#q76) ❌〕
 
+**区分**：普通视图只存 SQL，每次查都重算，不会变快；MV 存结果，快，但要花维护费、占存储。结果常变、很少用、或者计算本来就便宜 → 普通视图就够。
+
+**例**：BI 每天查几百次的「各地区月销售额」，基表一天只加载一次 → MV；偶尔看一眼的明细查询 → 普通视图。
+
 </details>
 
 **S6-27** 🔴　`4.2`　MV 由谁维护？要不要额外花钱？查到的数据是不是最新的？SQL 里要不要写 MV 的名字？
@@ -305,6 +351,10 @@ MV。普通视图只存一条 SELECT，每次查询都重新算，不会变快�
 <details><summary>答案</summary>
 
 Snowflake 在后台自动维护，按 serverless 计费，结果还占存储。数据总是最新的。不用写名字，优化器会自动改写查询去用 MV。
+
+**区分**：MV 的数据**总是最新**（后台没跟上时，查询时补上）；Dynamic Table 有 target lag，**允许落后**一段时间。
+
+**例**：基表刚插入一行，马上查 MV 就能看到；Dynamic Table 设 TARGET_LAG = 1 小时，这一行可能 1 小时内都看不到。
 
 </details>
 
@@ -316,6 +366,10 @@ Snowflake 在后台自动维护，按 serverless 计费，结果还占存储。�
 - 过程式逻辑（存储过程、MERGE、自定义调度）→ Streams + Tasks
 - 单表查询加速 → MV
 - 聚合查询快：**MV + Dynamic Table**，两者都存着算好的结果〔[Q64](题库.md#q64) 蒙〕
+
+**区分**：看题干怎么描述：「声明要什么结果」→ Dynamic Table；「一步步写怎么做（MERGE、IF、调外部 API）」→ Streams + Tasks；「让某张表上的查询更快」→ MV。
+
+**例**：「把订单和客户 join 成宽表，每 10 分钟更新」→ Dynamic Table；「新订单一进来就 MERGE 进汇总表，再调外部 API」→ Streams + Tasks；「加速 sales 表上一个很重的聚合查询」→ MV。
 
 </details>
 
@@ -339,6 +393,10 @@ Snowflake 在后台自动维护，按 serverless 计费，结果还占存储。�
 
 一句话：Clustering 和 SOS 让查询**少读**，MV 让查询**少算**。题目问「优化存储」（数据物理怎么排列）选 Automatic Clustering。〔[Q66](题库.md#q66)〕
 
+**区分**：Clustering 改表本身；SOS 和 MV 另外占存储。Clustering、SOS 让查询少读，MV 让查询少算。
+
+**例**：同一张 sales 表：按周查销售额（范围）→ Clustering；查某一个订单号（点查）→ SOS；每天几百次的「按地区汇总」→ MV。
+
 </details>
 
 **S6-30** 🔴　`4.2`　版本：MV、SOS、QAS、Automatic Clustering 各要什么版本？
@@ -346,6 +404,10 @@ Snowflake 在后台自动维护，按 serverless 计费，结果还占存储。�
 <details><summary>答案</summary>
 
 MV、SOS、QAS 都要 **Enterprise** 及以上；Automatic Clustering **Standard** 就有。
+
+**区分**：「让查询更快」的功能里，只有 Automatic Clustering 在 Standard 就有；MV、SOS、QAS 都要 Enterprise。Enterprise 多出来的主要功能 =「多・久・快・藏」，这里是「快」。
+
+**例**：题目说「公司用 Standard 版，想加速查询」→ 选项里只剩 Automatic Clustering（以及加大仓库）。
 
 </details>
 
@@ -357,7 +419,7 @@ MV、SOS、QAS 都要 **Enterprise** 及以上；Automatic Clustering **Standard
 
 ### 架构（1.1）
 
-**S2-01**　`1.1`　空表卡：三层架构
+**S2-01** 🔴　`1.1`　空表卡：三层架构
 
 | 层 | 负责什么 |
 |---|---|
@@ -373,7 +435,7 @@ MV、SOS、QAS 都要 **Enterprise** 及以上；Automatic Clustering **Standard
 | Compute（虚拟仓库） | 执行 SELECT、DML、加载（`COPY INTO <table>`）、卸载（`COPY INTO <location>`）；仓库互相隔离，可随时调大小、自动挂起和恢复 |
 | Storage | 存数据本身：列式、压缩、加密；结构化、半结构化、非结构化都能存 |
 
-⚠️ 元数据描述 Storage 里的数据，但归 **Cloud Services** 管。〔[Q2](题库.md#q2)、[Q13](题库.md#q13)〕
+⚠️ 元数据描述 Storage 里的数据，但归 **Cloud Services** 管。〔[Q2](题库.md#q2) ❌、[Q13](题库.md#q13) ❌〕
 
 </details>
 
@@ -381,11 +443,11 @@ MV、SOS、QAS 都要 **Enterprise** 及以上；Automatic Clustering **Standard
 
 <details><summary>答案</summary>
 
-两者混合：数据集中存放，所有计算节点都能读（shared-disk）；查询由 MPP 计算集群执行，每个节点在本地存一部分数据（shared-nothing）。
+两者混合（hybrid）：数据集中存放，所有计算节点都能读（shared-disk）；查询由 MPP 计算集群执行，每个节点在本地存一部分数据（shared-nothing）。
 
 </details>
 
-**S2-03**　`1.1`　Snowflake 跑在哪些云平台上？用户要不要自己管硬件和软件的安装、升级？
+**S2-03** 🔴　`1.1`　Snowflake 跑在哪些云平台上？用户要不要自己管硬件和软件的安装、升级？
 
 <details><summary>答案</summary>
 
@@ -393,17 +455,17 @@ AWS、Azure、GCP。不用：没有硬件要选、装、配置、管理，几乎
 
 </details>
 
-**S2-04**　`1.5`　微分区多大？用户能不能自己定义？数据修改时怎么处理？
+**S2-04** 🔴　`1.5`　微分区多大？用户能不能自己定义？数据修改时怎么处理？
 
 <details><summary>答案</summary>
 
-50～500 MB（未压缩），列式存储。自动划分，用户不能定义、不能改大小。数据修改时不改原来的微分区，而是写新的、把旧的标成删除，只动受影响的那几个；旧的留给 Time Travel 和 Fail-safe（课程叫 immutable，只换不改）。
+50～500 MB（未压缩），列式存储（columnar storage）。自动划分，用户不能定义、不能改大小。数据修改时不改原来的微分区，而是写新的、把旧的标成删除，只动受影响的那几个；旧的留给 Time Travel 和 Fail-safe（课程叫 immutable，只换不改）。
 
 </details>
 
 ### 版本与对象（1.1、1.3）
 
-**S2-05**　`1.1`　空表卡：四个版本各记什么
+**S2-05** 🔴　`1.1`　空表卡：四个版本各记什么
 
 | 版本 | 关键功能 |
 |---|---|
@@ -425,7 +487,7 @@ AWS、Azure、GCP。不用：没有硬件要选、装、配置、管理，几乎
 
 </details>
 
-**S2-06**　`1.3`　容器的层级顺序？用户、角色、仓库直接属于哪一级？
+**S2-06** 🔴　`1.3`　容器（container）的层级顺序？用户、角色、仓库直接属于哪一级？
 
 <details><summary>答案</summary>
 
@@ -433,7 +495,7 @@ Organization → Account → Database → Schema → 表、视图等。用户、
 
 </details>
 
-**S2-07**　`1.3`　下面这些对象，哪些属于 Account 级，哪些属于 Schema 级？
+**S2-07** 🔴　`1.3`　下面这些对象，哪些属于 Account 级，哪些属于 Schema 级？
 user、role、warehouse、database、share、resource monitor、network policy、table、view、stage、file format、sequence、UDF、stored procedure、pipe、stream、task
 
 <details><summary>答案</summary>
@@ -441,17 +503,19 @@ user、role、warehouse、database、share、resource monitor、network policy�
 - **Account 级**：user、role、warehouse、database、share、resource monitor、network policy（还有 integration、application）
 - **Schema 级**：table、view、stage、file format、sequence、UDF、stored procedure、pipe、stream、task（还有 ML model）
 
+判断法：名字要写成 `db.schema.对象` 的，是 Schema 级，都是「放在某个数据库里的数据，或处理这些数据的东西」。只写名字、跨所有数据库通用的，是 Account 级：人（user、role）、算力（warehouse）、钱（resource monitor）、门（network policy）、对外（share、integration），再加装数据的柜子（database）。
+
 </details>
 
-**S2-08**　`1.3`　场景：几个业务单元的数据要互相隔离，但又要统一管理。怎么设计？组织级的管理用哪个角色？
+**S2-08** 🔴　`1.3`　场景：几个业务单元的数据要互相隔离，但又要统一管理。怎么设计？组织级的管理用哪个角色？
 
 <details><summary>答案</summary>
 
-一个 Organization 下建**多个 Account**。账号是最强的隔离边界；只按数据库分开，ACCOUNTADMIN 还是能看到全部数据。组织级管理用 **ORGADMIN**。〔[Q103](题库.md#q103) ⚠️〕
+一个 Organization 下建**多个 Account**。账号是最强的隔离边界；只按数据库分开，ACCOUNTADMIN 还是能看到全部数据。组织级管理用 **ORGADMIN**。〔[Q103](题库.md#q103) ⚠️ 蒙〕
 
 </details>
 
-**S2-09**　`1.3`　Account identifier 有哪两种格式？推荐哪种？
+**S2-09** 🔴　`1.3`　Account identifier 有哪两种格式？推荐哪种？
 
 <details><summary>答案</summary>
 
@@ -461,7 +525,7 @@ user、role、warehouse、database、share、resource monitor、network policy�
 
 ### 表与视图（1.5）
 
-**S2-10**　`1.5`　空表卡：三种表
+**S2-10** 🔴　`1.5`　空表卡：三种表
 
 | 表类型 | `SHOW TABLES` 的 kind | Time Travel | Fail-safe | 存在多久 |
 |---|---|---|---|---|
@@ -479,7 +543,7 @@ user、role、warehouse、database、share、resource monitor、network policy�
 
 </details>
 
-**S2-11**　`1.5`　场景：想降低 Time Travel + Fail-safe 的存储费（CDP 成本），用哪种表？
+**S2-11** 🔴　`1.5`　场景：想降低 Time Travel + Fail-safe 的存储费（CDP 成本），用哪种表？
 
 <details><summary>答案</summary>
 
@@ -487,25 +551,25 @@ Transient 表：没有 Fail-safe，Time Travel 最多 1 天。〔[Q19](题库.md
 
 </details>
 
-**S2-12**　`1.5`　External table 的数据存在哪？能不能写？在它上面建哪种 stream？
+**S2-12** 🔴　`1.5`　External table 的数据存在哪？能不能写？在它上面建哪种 stream？
 
 <details><summary>答案</summary>
 
-数据在外部 stage 里，Snowflake 只存元数据；只读；建 **insert-only** stream。〔[Q6](题库.md#q6)、[Q56](题库.md#q56)〕
+数据在外部 stage 里，Snowflake 只存元数据；只读；建 **insert-only** stream。〔[Q6](题库.md#q6) ❌、[Q56](题库.md#q56) ❌〕
 
 </details>
 
-**S2-13**　`1.5`　题眼「数据湖仓 + ACID 事务 + schema evolution」选哪种表？Open Catalog 是什么？
+**S2-13** 🔴　`1.5`　题眼「数据湖仓 + ACID 事务 + schema evolution」选哪种表？Open Catalog 是什么？
 
 <details><summary>答案</summary>
 
 Apache Iceberg 表：开放表格式，数据和元数据文件放在云存储里，通常是客户自己的（通过 External Volume 连接）；支持 ACID、schema evolution、hidden partitioning、快照。
 
-Open Catalog：基于 Apache Polaris 的 Iceberg REST catalog，让 Spark、Trino 等其他引擎也能统一读写 Iceberg 表。〔[Q8](题库.md#q8)、[Q12](题库.md#q12)〕
+Open Catalog：基于 Apache Polaris 的 Iceberg REST catalog，让 Spark、Trino 等其他引擎也能统一读写 Iceberg 表。〔[Q8](题库.md#q8) 蒙、[Q12](题库.md#q12) 蒙〕
 
 </details>
 
-**S2-14**　`1.5`　空表卡：三种视图
+**S2-14** 🔴　`1.5`　空表卡：三种视图
 
 | 视图 | 存什么、有什么特点 |
 |---|---|
@@ -527,15 +591,15 @@ Standard 和 Materialized 都可以设成 secure。
 
 ### Snowsight、数据类型、参数（1.2、1.3）
 
-**S2-15**　`1.2`　Snowsight 里哪些功能能把代码写进 Git 仓库？
+**S2-15** 🔴　`1.2`　Snowsight 里哪些功能能把代码写进 Git 仓库？
 
 <details><summary>答案</summary>
 
-Streamlit、Workspaces、Notebooks。文档的说法：用 Git workspace 编辑、提交、推送文件，Streamlit 应用和 notebook 的文件也是这样。〔[Q7](题库.md#q7)〕
+Streamlit、Workspaces、Notebooks。文档的说法：用 Git workspace 编辑、提交、推送文件，Streamlit 应用和 notebook 的文件也是这样。〔[Q7](题库.md#q7) 蒙〕
 
 </details>
 
-**S2-16**　`1.3`　建表时写 `CHARACTER(25)`，Snowsight 里显示成什么类型？
+**S2-16** 🔴　`1.3`　建表时写 `CHARACTER(25)`，Snowsight 里显示成什么类型？
 
 <details><summary>答案</summary>
 
@@ -543,7 +607,7 @@ Streamlit、Workspaces、Notebooks。文档的说法：用 Git workspace 编辑�
 
 </details>
 
-**S2-17**　`1.3`　参数分哪三类？各自从上到下的覆盖顺序？
+**S2-17** 🔴　`1.3`　参数分哪三类？各自从上到下的覆盖顺序？
 
 <details><summary>答案</summary>
 
@@ -554,7 +618,7 @@ Account / Session / Object。下层覆盖上层：
 
 </details>
 
-**S2-18**　`1.3`　场景：数据库的 DATA_RETENTION_TIME_IN_DAYS 是 10，schema 是 5。在这个 schema 里新建表，继承几天？
+**S2-18** 🔴　`1.3`　场景：数据库的 DATA_RETENTION_TIME_IN_DAYS 是 10，schema 是 5。在这个 schema 里新建表，继承几天？
 
 <details><summary>答案</summary>
 
@@ -605,7 +669,7 @@ Account / Session / Object。下层覆盖上层：
 - UDF（标量）：每行返回一个值
 - UDTF（表函数）：每行返回一个表格结果，在 FROM 里用 `TABLE(...)` 调用
 - UDAF（聚合）：对多行做计算，只有 Python 支持
-- SQL UDF 能引用：表、视图、其他函数〔[Q67](题库.md#q67)〕
+- SQL UDF 能引用：表、视图、其他函数〔[Q67](题库.md#q67) ❌〕
 
 </details>
 
@@ -641,7 +705,21 @@ Account / Session / Object。下层覆盖上层：
 
 <details><summary>答案</summary>
 
-stream 的 offset 超出源表的数据保留期就失效。源表保留期不到 14 天时会自动延长，默认最多延长到 **14 天**（`MAX_DATA_EXTENSION_TIME_IN_DAYS`）。改名**不会**失效；重建源表**会**失效。一张表可以建多个 stream。〔[Q55](题库.md#q55)〕
+stream 的 offset 超出源表的数据保留期就失效。源表保留期不到 14 天时会自动延长，默认最多延长到 **14 天**（`MAX_DATA_EXTENSION_TIME_IN_DAYS`）。改名**不会**失效；重建源表**会**失效。一张表可以建多个 stream。stage 本身不能建 stream，只能跟踪它的 directory table。〔[Q55](题库.md#q55) ❌〕
+
+</details>
+
+**S2-37**　`3.2`　场景（官方样题 2）：克隆一个 schema，里面有一张表和一个 stream，stream 里有几千条还没消费的变更记录。克隆完查克隆里的 stream，一条都没有。为什么？下面三种说法错在哪？① stream 不会被克隆；② 克隆的 stream 和原来的共用 offset；③ 等克隆的表有新 DML，那几千条就会出现
+
+<details><summary>答案</summary>
+
+克隆里的 stream 读不到原来没消费的记录（文档：克隆 database / schema 时，克隆里 stream 的未消费记录不可访问）。
+
+- ① 错：stream 跟着 schema 一起被克隆了，只是原来的记录读不到
+- ② 错：两个 stream 各管各的，原来的 stream 被消费不会影响克隆
+- ③ 错：有新 DML 后看到的只是新的变更，原来那几千条不会出现
+
+〔官方样题 2；日文：未消費の変更記録〕
 
 </details>
 
@@ -783,5 +861,129 @@ Resource monitor 只有 ACCOUNTADMIN 能建；它只管仓库（包括给仓库�
 <details><summary>答案</summary>
 
 ① Budgets〔[Q37](题库.md#q37)〕；② Budget。Snowpipe 是 serverless，resource monitor 管不了〔[Q38](题库.md#q38)〕
+
+</details>
+
+---
+
+## JP 日语版考试：术语陷阱
+
+> 日文 → 是什么。依据 Snowflake 日文文档（2026-12-10 核对）。完整对照见 [读题法](COF-C03_读题法.md) 第五节。
+
+### 表和对象
+
+**JP-01**　「仮テーブル」「一時テーブル」「永続テーブル」各是哪种表？各有没有 Fail-safe？
+
+<details><summary>答案</summary>
+
+| 日文 | 表 | Fail-safe | 存在多久 |
+|---|---|---|---|
+| **仮テーブル** | **Temporary** | 无 | 会话结束就删 |
+| **一時テーブル** | **Transient** | 无 | 到删除为止 |
+| 永続テーブル | Permanent | 7 天 | 到删除为止 |
+
+和中文「临时表」的直觉相反：「一時」不是 temporary。
+
+</details>
+
+**JP-02**　「複製」「クローン」「リスト」各指什么？
+
+<details><summary>答案</summary>
+
+- 複製 = **Replication**（複製グループ = replication group）。不是克隆，也不是 COPY
+- クローン = zero-copy clone（ゼロコピークローン）
+- リスト = **Listing**（プライベートリスト = private listing），不是「列表」
+
+</details>
+
+**JP-03**　「所有者権限」「呼び出し元権限」是什么？
+
+<details><summary>答案</summary>
+
+存储过程的 owner's rights（默认）和 caller's rights（EXECUTE AS CALLER）。文档里也写成 所有者の権利、呼び出し側の権利。
+
+</details>
+
+### 仓库和性能
+
+**JP-04**　日文题里出现「クラスタリング」，怎么判断是仓库集群还是数据聚类？
+
+<details><summary>答案</summary>
+
+日文文档在多集群仓库页面也用「クラスタリング」指仓库集群（例：最大クラスタリング数）。看一起出现的词：
+
+- ウェアハウス、スケーリングポリシー、同時実行性、キューイング → **仓库集群**（multi-cluster，scale out）
+- クラスタリングキー、マイクロパーティション、プルーニング、自動クラスタリング → **数据聚类**
+
+</details>
+
+**JP-05**　「標準」「エコノミー」「最大化」「自動スケール」各是什么？「標準」还可能指什么？
+
+<details><summary>答案</summary>
+
+- 標準（デフォルト）= Standard 扩展策略；エコノミー = Economy 扩展策略
+- 最大化 = Maximized 模式；自動スケール = Auto-scale 模式
+- 「標準」还可能指 Standard 版（版本功能表的列头），或普通的单集群仓库（標準ウェアハウス），看上下文
+
+</details>
+
+**JP-06**　「自動中断」「自動サスペンド」「自動一時停止」「自動再開」是什么？Resource monitor 的「通知と一時停止」和「通知と即時一時停止」差在哪？
+
+<details><summary>答案</summary>
+
+- 前三个都是 **auto-suspend**（文档三种写法都有）；自動再開 = auto-resume
+- 通知と一時停止 = SUSPEND（等正在跑的查询跑完再挂起）；通知と即時一時停止 = SUSPEND_IMMEDIATE（马上取消正在跑的查询）
+
+</details>
+
+**JP-07**　「スピル（流出）」「『爆発』結合」「非効率なプルーニング」「キューイング」「同時実行性」各是什么？
+
+<details><summary>答案</summary>
+
+spilling、exploding joins、inefficient pruning、queuing、concurrency。Query Profile 界面上的 Bytes spilled to local / remote storage 保留英文。
+
+</details>
+
+### 加载和管道
+
+**JP-08**　「ファイルロードメタデータ」和「ロード履歴」是同一个东西吗？「未消費の変更記録」「古くなる／陳腐化」「変更追跡」呢？
+
+<details><summary>答案</summary>
+
+- ファイルロードメタデータ = load metadata（64 天，防止同一个文件重复加载）；ロード履歴 = load history，是另一个东西
+- 未消費の変更記録 = stream 里还没消费的变更记录
+- 古くなる／陳腐化 = stream 变 stale
+- 変更追跡 = change tracking（和 変更データキャプチャ CDC 是两个概念）
+
+</details>
+
+**JP-09**　「半構造化」「非構造化」「ターゲットラグ」「ターゲット補完間隔」各是什么？
+
+<details><summary>答案</summary>
+
+- 半構造化 = semi-structured（JSON 等）；非構造化 = unstructured（图片、PDF 等），字形很像
+- ターゲットラグ = Dynamic Table 的 TARGET_LAG
+- ターゲット補完間隔 = serverless task 的参数，不是 Dynamic Table 的
+
+</details>
+
+### 安全和成本
+
+**JP-10**　「暗号化キーのローテーション」「定期的なキー更新」「キーペアローテーション」各是什么？
+
+<details><summary>答案</summary>
+
+- 暗号化キーのローテーション = Snowflake 管理的 key rotation
+- 定期的なキー更新 = periodic rekeying（要 Enterprise）
+- キーペアローテーション = 用户 key-pair 认证的密钥轮换，是另一个功能
+
+</details>
+
+**JP-11**　「予算」「クレジットクォータ」「ネットワークポリシー」「ネットワークルール」各是什么？
+
+<details><summary>答案</summary>
+
+- 予算 = Budgets；クレジットクォータ = Resource monitor 的 credit 配额
+- ネットワークポリシー = network policy（套用到账号、用户、security integration 上）；ネットワークルール = network rule（只是把 IP 等网络标识归成一组，要放进 policy 才生效）
 
 </details>

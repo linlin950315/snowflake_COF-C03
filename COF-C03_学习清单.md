@@ -48,7 +48,7 @@ Snowflake 从高到低分三层：
 - ⭐⭐⭐ [Key Concepts & Architecture](https://docs.snowflake.com/en/user-guide/intro-key-concepts) — 三层架构、存算分离、shared-disk + shared-nothing
 - ⭐⭐ [Supported Cloud Platforms](https://docs.snowflake.com/en/user-guide/intro-cloud-platforms) — AWS / Azure / GCP
 - ⭐ [Supported Regions](https://docs.snowflake.com/en/user-guide/intro-regions)
-- 📝 [Q2](题库.md#q2) Cloud Services 层职责
+- 📝 [Q2](题库.md#q2) Cloud Services 层职责　❌ **小测试第 3 题**错选 C（Secure socket 不是 Cloud Services 的职责；漏了 E 元数据管理）
 
 - [x] **8. Storage Layer Overview**
 - ⭐⭐⭐ [Micro-partitions & Data Clustering](https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions) — 列式存储、微分区 50～500MB（未压缩）
@@ -58,7 +58,7 @@ Snowflake 从高到低分三层：
 
 - [x] **9. Query Processing Layer Overview**
 - ⭐⭐⭐ [Overview of Warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview) — 虚拟仓库 virtual warehouse 就是计算层（セクション5 会细讲）
-- 📝 [Q13](题库.md#q13) Query Processing 层特征
+- 📝 [Q13](题库.md#q13) Query Processing 层特征　❌ **小测试第 2 题**错选 A（「每天 10% 免费」是 Cloud Services 的计费规则，不是计算层的特征；漏了 C 动态调大小）
 
 ### 版本与对象模型 Snowflake Editions / Databases, Tables & Views（11～17 讲）
 - [x] **11. Snowflake Editions**
@@ -98,7 +98,7 @@ Snowflake 从高到低分三层：
 
 - ⭐⭐⭐ [Temporary and Transient Tables](https://docs.snowflake.com/en/user-guide/tables-temp-transient) — Permanent / Transient / Temporary 对比
 - ⭐⭐ [External Tables](https://docs.snowflake.com/en/user-guide/tables-external-intro)
-- 📝 [Q6](题库.md#q6) 外部表的存储方式
+- 📝 [Q6](题库.md#q6) 外部表的存储方式　❌ **小测试第 5 题**错选 D（数据留在外部 stage，Snowflake 只存文件级元数据，不建内部表）
 - 📝 [Q19](题库.md#q19) Transient 表降低 CDP 存储成本（还需 S9-105）
 
 - [x] **15. View Types**
@@ -147,7 +147,7 @@ Snowflake 从高到低分三层：
   - **UDAF（user-defined aggregate function，聚合函数）**：对多行做计算（sum、average、counting 等），只有 Python 支持
   - UDF 里的 SQL 只能做查询，不能执行 DML / DDL（这些要用存储过程，见 22 讲）
 - ⭐⭐⭐ [SQL UDF 介绍](https://docs.snowflake.com/en/developer-guide/udf/sql/udf-sql-introduction) — SQL UDF 引用（reference）的 schema 对象：表（table）、视图（view）、其他函数（other function）
-- 📝 [Q67](题库.md#q67) UDF 可引用的对象（还需 S2-15）
+- 📝 [Q67](题库.md#q67) UDF 可引用的对象（还需 S2-15）　❌ **小测试第 10 题**错选 C 外部表（文档举例写的是 table、view、other function，没说外部表不行；题库按原词选 View）
 
 - [ ] **22. Stored Procedures**
 - ⭐⭐⭐ [Stored Procedures Overview](https://docs.snowflake.com/en/developer-guide/stored-procedure/stored-procedures-overview) — 与 UDF 的区别、owner's rights / caller's rights
@@ -164,10 +164,10 @@ Snowflake 从高到低分三层：
   - Standard Stream 用来记录对表的增删改
   - Append-only：可建在标准表、(dynamic table、Snowflake 管理的 Iceberg 表、视图上)只记录新增行
   - 地理空间数据（geospatial）：Standard stream 取不到变更数据，建议用 append-only stream
-  - Insert-only：，只记录新增。建在 external tables、externally managed Iceberg tables 上
+  - Insert-only：只记录新增。**只**用在 external tables 和 externally managed Iceberg tables 上：这两种表建 stream 必须用 insert-only，其他对象不支持 insert-only
 - ⭐⭐⭐ [Tasks](https://docs.snowflake.com/en/user-guide/tasks-intro) — 定时、DAG、serverless 任务
-- 📝 [Q55](题库.md#q55) Stream 特性/失效
-- 📝 [Q56](题库.md#q56) Insert-only Stream（还需 S2-14）
+- 📝 [Q55](题库.md#q55) Stream 特性/失效　❌ **小测试第 11 题**错选 D（stage 本身不能建 stream，只能跟踪它的 directory table）。A 错：一张表可以建多个 stream；C 错：改名不会失效
+- 📝 [Q56](题库.md#q56) Insert-only Stream（还需 S2-14）　❌ **小测试第 12 题**错选 Transient（insert-only 只用于外部表和外部管理的 Iceberg 表）
 - 📝 [Q60](题库.md#q60) Stream + Task 定时处理变更
   - 笔记：Task 通常再加 `WHEN SYSTEM$STREAM_HAS_DATA('stream_name')`，没有新变更时就跳过执行，省 credits。
 - 📝 [Q85](题库.md#q85) SCD Type 2：Stream + Task + MERGE（还需 S8）
@@ -628,7 +628,7 @@ Snowflake 从高到低分三层：
 
   **速记：看场景选配置**（Q79）
   - 并发高、有高峰低谷 → Auto-scale mode + Standard scaling policy
-  - 省 credit、可以接受一些排队 → Auto-scale mode + Economy scaling policy
+  - 省 credit、可以接受一些排队 → Auto-scale mode + Economy scaling policy（🎯 官方样题 3：「等几秒可以接受」「集群越少越好」→ Economy；干扰项是 Standard，或者 Economy 配上错的理由，比如扯到 MIN_CLUSTER_COUNT）
   - 并发高而且一直稳定（MIN = MAX）→ Maximized Mode
   - 单个查询慢、数据加载 → Scale up（加大仓库规格）
 
@@ -1031,10 +1031,25 @@ Snowflake 从高到低分三层：
 ### 批量加载 Bulk Loading（83～85 讲）
 - [ ] **83. Bulk Loading - COPY INTO TABLE command**
 - ⭐⭐⭐ [COPY INTO &lt;table&gt;](https://docs.snowflake.com/en/sql-reference/sql/copy-into-table) — 把 stage（或外部位置）里的文件加载进表；用自己的仓库，一条 COPY 是一个事务
-  - 选文件（[Loading considerations](https://docs.snowflake.com/en/user-guide/data-load-considerations-load)）：**FILES**（列出文件名，最多 1000 个，**最快**）、路径前缀、**PATTERN**（正则，匹配整个路径，最慢）
+  - 选文件（[Loading considerations](https://docs.snowflake.com/en/user-guide/data-load-considerations-load)）：stage 里只想加载一部分文件时，有三种挑法
+
+    | 方法 | 写法 | 怎么挑 | 速度（文档原话） |
+    |---|---|---|---|
+    | **FILES** | `FILES = ('a.csv', 'b.csv')` | 直接写出文件名；最多 **1,000** 个，所以一条 COPY 最多加载 1,000 个文件 | 一般**最快** |
+    | 路径前缀 | `FROM @stg/2024/` | 只加载这个路径下的文件 | 文档没有排名 |
+    | **PATTERN** | `PATTERN = '.*2024.*[.]csv'` | 正则；批量 COPY 时匹配 FROM 里的**整个路径**，所以前面一般要加 `.*` | 一般**最慢** |
+
+    - FILES 可以和路径一起用，比如 `FROM @stg/2024/ FILES = ('a.csv')`
+    - PATTERN 虽然慢，但文件是按名字顺序导出的、想按同样顺序批量加载时好用
+    - 文档的建议：PATTERN 不要用来过滤大量文件
+    - Snowpipe 里 PATTERN 的匹配方式不同：先去掉 stage 定义里的路径，再匹配剩下的路径和文件名
   - **Load metadata**：表记住加载过哪些文件，保留 **64 天**；同一个文件再跑 COPY 会**跳过**，防止重复
     - FORCE = TRUE：不管加载过没有都加载（会重复）
     - LOAD_UNCERTAIN_FILES = TRUE：元数据过期、状态不确定的文件也加载（默认跳过）
+    - [TRUNCATE TABLE](https://docs.snowflake.com/en/sql-reference/sql/truncate-table) 会把表的 load metadata 一起删掉，之后同一批文件可以再加载；**DELETE 不删** load metadata，文件不改就加载不了。两者删掉的行都留在 Time Travel 里（保留期内）；TRUNCATE 保留表本身、权限和约束
+      - 想重新装同一批文件，比如发现第一次装错了、想重做 → 用 **TRUNCATE**
+    - 🎯 官方样题 4：每晚清空 staging 表，DELETE 越来越慢，retention = 0、不需要 Time Travel → 换成 **TRUNCATE TABLE**（DROP + CREATE 要重建权限；clustering key、分批 DELETE 都还是在 DELETE）
+  - 🎯 官方样题 5：给现有的 COPY 加**一个**选项，不让已加载的文件堆在 stage 里，不改错误处理、不重复加载 → **PURGE = TRUE**（AUTO_INGEST 是 pipe 的参数；ON_ERROR 会改错误处理；FORCE 会重复加载）
   - 其他 copy options：PURGE（加载成功后删掉 stage 里的文件）、SIZE_LIMIT（一条 COPY 加载的数据量上限）、MATCH_BY_COLUMN_NAME（按列名对应到表的列）、TRUNCATECOLUMNS / ENFORCE_LENGTH（字符串太长时截断 / 报错）
 - ⭐⭐⭐ **Error handling options**（3.1 考点）
 
@@ -1049,9 +1064,17 @@ Snowflake 从高到低分三层：
 - 📝 [Q41](题库.md#q41) VALIDATE 函数（干扰项：COPY_HISTORY 是文件级的加载记录；LIST 列 stage 文件；RESULT_SCAN 读之前查询的结果）
 - 📝 [Q43](题库.md#q43) PATTERN 挑出 2024 年的文件
 - 📝 [Q45](题库.md#q45) 大文件拆小（干扰项 B 加大仓库：一个文件没法并行）
-- 📝 [Q46](题库.md#q46) FILE_PROCESSOR ⚠️ 社区 C / D 各半；FILE_PROCESSOR 是用 Document AI 把非结构化文件 COPY 进表的选项，LOAD_MODE 是 Parquet 加载进 Iceberg 表用的 → 按文档选 C
-- 📝 [Q47](题库.md#q47) Load metadata 跳过已加载的文件
-- 📝 [Q48](题库.md#q48) FILES 最快
+- 📝 [Q46](题库.md#q46) COPY 加载非结构化数据 → **C. FILE_PROCESSOR**（⚠️ 社区 C / D 各半）
+  - [8.30 release note](https://docs.snowflake.com/en/release-notes/2024/8_30)（2024-08）：以**预览**发布，COPY INTO 加上 copy option `file_processor`，用 Document AI 把 PDF 等非结构化文件加载进表
+  - 现在的 [COPY INTO 文档](https://docs.snowflake.com/en/sql-reference/sql/copy-into-table)参数列表里没有它；但 [CREATE STAGE 文档](https://docs.snowflake.com/en/sql-reference/sql/create-stage)还提到：file format TYPE = **CUSTOM** 表示 stage 里放的是非结构化数据，只能配合 FILE_PROCESSOR 这个 copy option 用（2026-12-10 核对）。没查到 GA 公告，认得就行
+  - 干扰项：FORCE 不管加载过没有都再加载；LOAD_UNCERTAIN_FILES 加载状态不明的文件也加载；LOAD_MODE（FULL_INGEST / ADD_FILES_COPY）是 Parquet 加载进 Iceberg 表用的，和非结构化数据无关
+- 📝 [Q47](题库.md#q47) 每天跑同一条 COPY，数据怎么加载 → **B. 只加载新文件，加载过的跳过**
+  - 题里的命令：每天从 S3（storage integration 认证）加载名字符合 `sales….csv` 的文件
+  - 原因：表的 **load metadata** 记着加载过哪些文件（保留 64 天）。同一条 COPY 每天跑，以前装过的文件都跳过，只装新放进来的，所以不会重复
+  - 想把装过的文件再装一次：FORCE = TRUE、先 TRUNCATE 表、或者修改文件后重新放进 stage（见上面 load metadata 那几行）
+  - 这题考的是 load metadata，不用管题里 PATTERN 的写法
+- 📝 [Q48](题库.md#q48) 只加载指定的几个文件，最快 → **C. FILES**（见上面「选文件」的表）
+  - 题目写的是 COPY INTO &lt;location&gt;，那是**卸载**命令，没有 FILES 和 PATTERN 参数；应该是加载用的 COPY INTO &lt;table&gt;（原题的笔误，不影响选 C）
 
 - [ ] **84. File Formats**
 - ⭐⭐⭐ [CREATE FILE FORMAT](https://docs.snowflake.com/en/sql-reference/sql/create-file-format)
@@ -1067,7 +1090,7 @@ Snowflake 从高到低分三层：
   - JSON / Parquet 的选项见 91 讲
 - ⭐⭐ [Preparing to load data](https://docs.snowflake.com/en/user-guide/data-load-prepare) — 没压缩的文件 PUT 时自动 gzip；半结构化文件只支持 UTF-8
 - 📝 [Q53](题库.md#q53) NULL_IF
-- 📝 [Q59](题库.md#q59) 经常卸载同样格式的数据 → named file format
+- 📝 [Q59](题库.md#q59) 经常卸载同样格式的半结构化数据（regularly unloading similarly formatted semi-structured data）→ named file format
 
 - [ ] **85. Bulk Loading - Hands-on** — 实操（PUT → COPY INTO → 查结果），考点见 82～84 讲
 
