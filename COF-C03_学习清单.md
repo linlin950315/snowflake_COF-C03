@@ -48,7 +48,7 @@ Snowflake 从高到低分三层：
 - ⭐⭐⭐ [Key Concepts & Architecture](https://docs.snowflake.com/en/user-guide/intro-key-concepts) — 三层架构、存算分离、shared-disk + shared-nothing
 - ⭐⭐ [Supported Cloud Platforms](https://docs.snowflake.com/en/user-guide/intro-cloud-platforms) — AWS / Azure / GCP
 - ⭐ [Supported Regions](https://docs.snowflake.com/en/user-guide/intro-regions)
-- 📝 [Q2](题库.md#q2) Cloud Services 层职责　❌ **小测试第 3 题**错选 C（Secure socket 不是 Cloud Services 的职责；漏了 E 元数据管理）
+- 📝 [Q2](题库.md#q2) Cloud Services 层职责　❌ **小测试第 3 题**错选 Secure socket（它不是 Cloud Services 的职责；漏了元数据管理）
 
 - [x] **8. Storage Layer Overview**
 - ⭐⭐⭐ [Micro-partitions & Data Clustering](https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions) — 列式存储、微分区 50～500MB（未压缩）
@@ -58,7 +58,7 @@ Snowflake 从高到低分三层：
 
 - [x] **9. Query Processing Layer Overview**
 - ⭐⭐⭐ [Overview of Warehouses](https://docs.snowflake.com/en/user-guide/warehouses-overview) — 虚拟仓库 virtual warehouse 就是计算层（セクション5 会细讲）
-- 📝 [Q13](题库.md#q13) Query Processing 层特征　❌ **小测试第 2 题**错选 A（「每天 10% 免费」是 Cloud Services 的计费规则，不是计算层的特征；漏了 C 动态调大小）
+- 📝 [Q13](题库.md#q13) Query Processing 层特征　❌ **小测试第 2 题**错选「每天 10% 免费」（是 Cloud Services 的计费规则，不是计算层的特征；漏了「动态调大小」）
 
 ### 版本与对象模型 Snowflake Editions / Databases, Tables & Views（11～17 讲）
 - [x] **11. Snowflake Editions**
@@ -98,7 +98,7 @@ Snowflake 从高到低分三层：
 
 - ⭐⭐⭐ [Temporary and Transient Tables](https://docs.snowflake.com/en/user-guide/tables-temp-transient) — Permanent / Transient / Temporary 对比
 - ⭐⭐ [External Tables](https://docs.snowflake.com/en/user-guide/tables-external-intro)
-- 📝 [Q6](题库.md#q6) 外部表的存储方式　❌ **小测试第 5 题**错选 D（数据留在外部 stage，Snowflake 只存文件级元数据，不建内部表）
+- 📝 [Q6](题库.md#q6) 外部表的存储方式　❌ **小测试第 5 题**错选「用内部 transient 表引用」（数据留在外部 stage，Snowflake 只存文件级元数据，不建内部表）
 - 📝 [Q19](题库.md#q19) Transient 表降低 CDP 存储成本（还需 S9-105）
 
 - [x] **15. View Types**
@@ -147,7 +147,7 @@ Snowflake 从高到低分三层：
   - **UDAF（user-defined aggregate function，聚合函数）**：对多行做计算（sum、average、counting 等），只有 Python 支持
   - UDF 里的 SQL 只能做查询，不能执行 DML / DDL（这些要用存储过程，见 22 讲）
 - ⭐⭐⭐ [SQL UDF 介绍](https://docs.snowflake.com/en/developer-guide/udf/sql/udf-sql-introduction) — SQL UDF 引用（reference）的 schema 对象：表（table）、视图（view）、其他函数（other function）
-- 📝 [Q67](题库.md#q67) UDF 可引用的对象（还需 S2-15）　❌ **小测试第 10 题**错选 C 外部表（文档举例写的是 table、view、other function，没说外部表不行；题库按原词选 View）
+- 📝 [Q67](题库.md#q67) UDF 可引用的对象（还需 S2-15）　❌ **小测试第 10 题**错选外部表（文档举例写的是 table、view、other function，没说外部表不行；题库按原词选 View）
 
 - [ ] **22. Stored Procedures**
 - ⭐⭐⭐ [Stored Procedures Overview](https://docs.snowflake.com/en/developer-guide/stored-procedure/stored-procedures-overview) — 与 UDF 的区别、owner's rights / caller's rights
@@ -166,7 +166,7 @@ Snowflake 从高到低分三层：
   - 地理空间数据（geospatial）：Standard stream 取不到变更数据，建议用 append-only stream
   - Insert-only：只记录新增。**只**用在 external tables 和 externally managed Iceberg tables 上：这两种表建 stream 必须用 insert-only，其他对象不支持 insert-only
 - ⭐⭐⭐ [Tasks](https://docs.snowflake.com/en/user-guide/tasks-intro) — 定时、DAG、serverless 任务
-- 📝 [Q55](题库.md#q55) Stream 特性/失效　❌ **小测试第 11 题**错选 D（stage 本身不能建 stream，只能跟踪它的 directory table）。A 错：一张表可以建多个 stream；C 错：改名不会失效
+- 📝 [Q55](题库.md#q55) Stream 特性/失效　❌ **小测试第 11 题**错选「能给 views、external tables、external stages 建 stream」（stage 本身不能建 stream，只能跟踪它的 directory table）。正确答案：删表会让 stream 失效。另外：一张表可以建多个 stream；改名不会失效
 - 📝 [Q56](题库.md#q56) Insert-only Stream（还需 S2-14）　❌ **小测试第 12 题**错选 Transient（insert-only 只用于外部表和外部管理的 Iceberg 表）
 - 📝 [Q60](题库.md#q60) Stream + Task 定时处理变更
   - 笔记：Task 通常再加 `WHEN SYSTEM$STREAM_HAS_DATA('stream_name')`，没有新变更时就跳过执行，省 credits。
@@ -184,33 +184,33 @@ Snowflake 从高到低分三层：
     - `INITIALIZE`：首次刷新何时发生。
       - `ON_CREATE`（默认）：CREATE 语句会**阻塞**，直到初次刷新完成，建好即有数据。
       - `ON_SCHEDULE`：CREATE 立即返回，表**保持为空**，直到按调度完成第一次刷新。
-- 📝 [Q62](题库.md#q62) Dynamic Table 全量刷新原因
-- 📝 [Q112](题库.md#q112) Dynamic Table
+- 📝 [Q62](题库.md#q62) Dynamic Table 全量刷新原因　❌ **小测试第 14 题**错选 DISTINCT（DISTINCT、GROUP BY、UNION ALL 都支持增量；普通 LATERAL JOIN 不支持 → 全量）
+- 📝 [Q112](题库.md#q112) Dynamic Table　❌ **小测试第 15 题**单选题选了 stream + transient 两个（Stream 只记变更，不是结果表；transient 只是没有 Fail-safe 的普通表，不自动刷新。从两张表汇总 + 不管依赖 = Dynamic Table）
 
 ### 工具与连接 Connecting to Snowflake（27～30 讲）
 - [x] **27. SnowSQL - Hands-on**
 - ⭐⭐ [SnowSQL](https://docs.snowflake.com/en/user-guide/snowsql)
 - ⭐ [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index) — 新一代命令行工具；可安装在 Linux / macOS / Windows
 - 📝 [Q1](题库.md#q1) Snowflake CLI vs SnowSQL
-  - **SnowSQL**：传统 SQL 客户端，侧重**执行操作**；Q9 用途是**加载和卸载数据**（B）；典型用途：跑 SQL、批量脚本、PUT/GET、COPY 数据加载和卸载；状态：逐步被取代（补充）
-  - **Snowflake CLI（`snow`）**：新一代开发者工具，侧重**管理和部署应用**；Q1 主要用于**管理工作负载和应用**（B）；典型用途：开发和部署 Native Apps、Streamlit、Snowpark、Notebook 等，也可以跑 SQL；状态：官方主推的新工具
-- 📝 [Q3](题库.md#q3) Snowflake CLI 变量模板语法 ⚠️
-- 📝 [Q9](题库.md#q9) SnowSQL 用途
-- 📝 [Q17](题库.md#q17) CLI 连接配置优先级（环境变量 > config.toml）
+  - **SnowSQL**：传统 SQL 客户端，侧重**执行操作**；Q9 用途是**加载和卸载数据**；典型用途：跑 SQL、批量脚本、PUT/GET、COPY 数据加载和卸载；状态：逐步被取代（补充）
+  - **Snowflake CLI（`snow`）**：新一代开发者工具，侧重**管理和部署应用**；Q1 主要用于**管理工作负载和应用**；典型用途：开发和部署 Native Apps、Streamlit、Snowpark、Notebook 等，也可以跑 SQL；状态：官方主推的新工具
+- 📝 [Q3](题库.md#q3) Snowflake CLI 变量模板语法 ⚠️　❌ **小测试第 17 题**没答（语法只有 STANDARD / LEGACY / JINJA 三种；NONE、ALL 是开关，先排除）
+- 📝 [Q9](题库.md#q9) SnowSQL 用途　❌ **小测试第 18 题**错选「监控数据转换」（SnowSQL 是命令行 SQL 客户端：跑 SQL、PUT / GET、加载和卸载数据）
+- 📝 [Q17](题库.md#q17) CLI 连接配置优先级（环境变量 > config.toml）　❌ **小测试第 19 题**错选「SYSADMIN 是默认角色，不能被覆盖」（默认角色可以被连接配置覆盖；返回 SYSADMIN 是因为环境变量 SNOWFLAKE_ROLE 盖过了 config.toml）
   - 优先级从高到低：**命令行参数 command-line arguments（如 `--role`）> 环境变量 environment variables（如 `SNOWFLAKE_ROLE`）> config.toml**
 
 - [x] **28. IDE Integrations - Visual Studio Code**
 - ⭐ [Snowflake Extension for VS Code](https://docs.snowflake.com/en/user-guide/vscode-ext)
   - `connections.toml` 文件：add and modify connection definitions（添加和修改连接定义）
   - 别和 Snowflake CLI 的 `config.toml` 混
-- 📝 [Q107](题库.md#q107) VS Code 扩展配置文件
+- 📝 [Q107](题库.md#q107) VS Code 扩展配置文件　❌ **小测试第 20 题**错选 connections.config（没有这个文件；是 `connections.toml`）
 
 - [ ] **29. Connectors, Drivers & Partnered Tools**
 - ⭐⭐⭐ [Applications & tools for connecting](https://docs.snowflake.com/en/guides-overview-connecting)
 - ⭐⭐ [Drivers](https://docs.snowflake.com/en/developer-guide/drivers) — JDBC / ODBC / Python / Node.js / Go / .NET
 - ⭐ [Snowflake Ecosystem（合作伙伴工具）](https://docs.snowflake.com/en/user-guide/ecosystem)
 - ⭐ [Developer](https://docs.snowflake.com/en/developer) — Snowpark、Streamlit、Native Apps
-- 📝 [Q44](题库.md#q44) Git 集成需要的对象 ⚠️（还需 S4）
+- 📝 [Q44](题库.md#q44) Git 集成需要的对象 ⚠️（还需 S4）　❌ **小测试第 21 题**错选 storage integration（那是外部 stage 连云存储用的，和 Git 无关；按文档 = secret + API integration）
 
 - [ ] **30. Snowflake Scripting**（考试说明里没有，可跳过）
 
@@ -219,7 +219,7 @@ Snowflake 从高到低分三层：
 - ⭐⭐⭐ [Understanding Overall Cost](https://docs.snowflake.com/en/user-guide/cost-understanding-overall) — 计算 / 存储 / 数据传输；Cloud Services 超过当日计算 10% 才收费
 - ⭐⭐ [Cost & Billing](https://docs.snowflake.com/en/guides-overview-cost)
 - 📝 [Q37](题库.md#q37) Budgets（还需 S5）
-- 📝 [Q38](题库.md#q38) Budget vs Resource Monitor（还需 S5）
+- 📝 [Q38](题库.md#q38) Budget vs Resource Monitor（还需 S5）　❌ **小测试第 23 题**错选「Budget 看历史、resource monitor 做预测」，说反了（能预测的是 Budget，resource monitor 只按已用 credit 的百分比触发；正确答案：Budget 能按 tag 分组，也能管 Snowpipe 等 serverless）
 
 ## セクション3: Snowflake AI Data Cloud Features and Architecture (AI Features)
 
@@ -756,7 +756,7 @@ Snowflake 从高到低分三层：
 - ⭐⭐⭐ [Queries too large to fit in memory](https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory) — 文档给的对策只有两条：用更大的仓库（内存和本地存储更多）、分小批处理数据
   - Q70 干扰项 C 容易混：increase clusters 是高并发相关，非 spilling 内存溢出（多集群 multi-cluster 加的是集群数量 number of clusters，不会给单条查询更多内存）；挂起再恢复、加 clustering key 文档都没提
 - 📝 [Q73](题库.md#q73) / [Q90](题库.md#q90) Exploding Join：都是缺 join 条件造成的笛卡尔积
-- 📝 [Q70](题库.md#q70) 减少内存溢出 Spilling（还需 S5-61）　❌ **小测试第 60 题**错选 C（加集群）
+- 📝 [Q70](题库.md#q70) 减少内存溢出 Spilling（还需 S5-61）　❌ **小测试第 60 题**错选加集群（加集群管并发，不给单条查询更多内存；正确做法：加大仓库或分小批）
 
 ### 缓存 Caching（72～73 讲）
 - [x] **72. Caching**

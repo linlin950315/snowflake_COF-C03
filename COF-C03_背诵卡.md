@@ -737,7 +737,7 @@ stream 的 offset 超出源表的数据保留期就失效。源表保留期不�
 
 <details><summary>答案</summary>
 
-① Stream + 定时 Task〔[Q60](题库.md#q60)〕；② Dynamic Table〔[Q112](题库.md#q112)〕
+① Stream + 定时 Task〔[Q60](题库.md#q60)〕；② Dynamic Table〔[Q112](题库.md#q112) ❌〕
 
 </details>
 
@@ -756,7 +756,7 @@ stream 的 offset 超出源表的数据保留期就失效。源表保留期不�
 
 <details><summary>答案</summary>
 
-不支持增量的写法：LATERAL JOIN（LATERAL FLATTEN 可以）、EXCEPT / INTERSECT / MINUS；UDTF 只能放在 lateral join 里，而且一律全量刷新。DISTINCT、GROUP BY、UNION ALL 都支持增量。〔[Q62](题库.md#q62)〕
+不支持增量的写法：LATERAL JOIN（LATERAL FLATTEN 可以）、EXCEPT / INTERSECT / MINUS；UDTF 只能放在 lateral join 里，而且一律全量刷新。DISTINCT、GROUP BY、UNION ALL 都支持增量。〔[Q62](题库.md#q62) ❌〕
 
 </details>
 
@@ -766,8 +766,8 @@ stream 的 offset 超出源表的数据保留期就失效。源表保留期不�
 
 <details><summary>答案</summary>
 
-- SnowSQL：legacy 命令行客户端，跑 SQL 查询和所有 DDL / DML，包括**加载和卸载数据**〔[Q9](题库.md#q9)〕
-- Snowflake CLI（`snow`）：新一代开发者工具，用来**创建、管理、更新应用**（Streamlit、Native Apps、Snowpark 等）；能装在 Linux / macOS / Windows〔[Q1](题库.md#q1)〕
+- SnowSQL：legacy 命令行客户端，跑 SQL 查询和所有 DDL / DML，包括**加载和卸载数据**〔[Q9](题库.md#q9) ❌〕
+- Snowflake CLI（`snow`）：新一代开发者工具，用来**创建、管理、更新应用**（Streamlit、Native Apps、Snowpark 等）；能装在 Linux / macOS / Windows〔[Q1](题库.md#q1) 蒙〕
 
 </details>
 
@@ -782,9 +782,9 @@ stream 的 offset 超出源表的数据保留期就失效。源表保留期不�
 3. `config.toml` / `connections.toml` 里定义的连接
 4. 通用环境变量（`SNOWFLAKE_ROLE`）
 
-⚠️ [Q17](题库.md#q17) 的答案说「SNOWFLAKE_ROLE 优先于 config.toml」，和文档相反；那道题另外三个选项明显不对，只能选 C。
+⚠️ [Q17](题库.md#q17) 的答案说「SNOWFLAKE_ROLE 优先于 config.toml」，和文档相反；那道题记住这个答案：返回 SYSADMIN，是因为环境变量 SNOWFLAKE_ROLE 盖过了 config.toml 里的 role，另外三个说法明显不对。〔Q17 ❌〕
 
-VS Code 扩展：`connections.toml`〔[Q107](题库.md#q107)〕。
+VS Code 扩展：`connections.toml`〔[Q107](题库.md#q107) ❌〕。
 
 </details>
 
@@ -798,7 +798,7 @@ VS Code 扩展：`connections.toml`〔[Q107](题库.md#q107)〕。
 | LEGACY | `&var` / `&{ var }` | 启用（沿用 SnowSQL，已弃用） |
 | JINJA | `{{ var }}` | 不启用，要加 `--enable-templating JINJA` |
 
-〔[Q3](题库.md#q3) ⚠️〕
+〔[Q3](题库.md#q3) ⚠️ ❌〕
 
 </details>
 
@@ -819,7 +819,8 @@ VS Code 扩展：`connections.toml`〔[Q107](题库.md#q107)〕。
 - **API integration**：一定要建
 - **Secret**（存用户名和 token）：用 token 访问私有仓库时要建；用 OAuth 或公开仓库就不用
 - Git repository 对象（`CREATE GIT REPOSITORY`）：要把仓库克隆进 Snowflake 时才建；文档更推荐直接用 Git workspace
-- 没有 security integration〔[Q44](题库.md#q44) ⚠️ 用 token：按文档记 CD〕
+- 没有 security integration〔[Q44](题库.md#q44) ⚠️ ❌ 用 token：按文档记 secret + API integration〕
+- 也不用 storage integration：那是外部 stage 连云存储（S3 / GCS / Azure）用的，和 Git 无关
 
 </details>
 
@@ -860,7 +861,7 @@ Resource monitor 只有 ACCOUNTADMIN 能建；它只管仓库（包括给仓库�
 
 <details><summary>答案</summary>
 
-① Budgets〔[Q37](题库.md#q37)〕；② Budget。Snowpipe 是 serverless，resource monitor 管不了〔[Q38](题库.md#q38)〕
+① Budgets〔[Q37](题库.md#q37)〕；② Budget。Snowpipe 是 serverless，resource monitor 管不了〔[Q38](题库.md#q38) ❌〕
 
 </details>
 
