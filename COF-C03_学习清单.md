@@ -1096,24 +1096,26 @@ Snowflake 从高到低分三层：
 
 ### 持续加载 Snowpipe / Snowpipe Streaming（86～88 讲）
 - [ ] **86. Snowpipe**
-- ⭐⭐⭐ [Snowpipe](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro) — 文件一到 stage 就自动加载，一般几分钟内能查到
-  - **Pipe**：装着一条 COPY INTO 语句的 schema 对象；定义不能改，只能 CREATE OR REPLACE 重建（重建会丢掉加载记录）
-  - 两种触发方式：
-    - **Auto-ingest**（AUTO_INGEST = TRUE）：云存储的**事件通知**（S3 的 SQS、GCS 的 Pub/Sub、Azure 的 Event Grid）告诉 Snowpipe 有新文件；用于外部 stage，账号在哪个云都能接三家的通知
-    - **REST API**：应用调用 insertFiles 端点，告诉 Snowpipe 加载哪些文件；内部 stage（named / table stage）用这种（内部 stage 的 auto-ingest 是预览，不考）
-  - Snowpipe 和批量 COPY 的区别：
+- ⭐⭐⭐ [Snowpipe](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro) — 文件一到 stage 就自动加载，一般 **1 分钟内**
+  - **Pipe**：装一条 COPY INTO 的 schema 对象
+  - 触发：**Auto-ingest**（云存储的事件通知，如 S3 的 SQS；外部 stage）；**REST API**（内部 stage 用这个）
+  - 和批量 COPY 比：
 
     | | Snowpipe | 批量 COPY |
     |---|---|---|
-    | 算力 | **serverless** | 自己的仓库 |
-    | 加载记录 | 存在 pipe 上，**14 天** | 存在表上，**64 天** |
-    | 事务 | 自动合并或拆成多个事务 | 一条 COPY 一个事务 |
+    | 用途 | 持续加载**大量小文件** | 一次性 / 定时的大批量 |
+    | 算力 | **serverless**（后台自动扩缩） | 自己的仓库 |
+    | 加载记录 | pipe 上 **14 天** | 表上 **64 天** |
     | ON_ERROR 默认 | **SKIP_FILE** | **ABORT_STATEMENT** |
-    | 费用 | 按加载的 GB 收固定 credit | 仓库运行的时间 |
+    | 费用 | 按加载的 GB 收 credit | 仓库运行时间 |
 
-  - 不保证按文件放进 stage 的顺序加载，也不保证延迟
-  - 管理：ALTER PIPE … REFRESH 补加载 **7 天**内放进 stage 的文件；PIPE_EXECUTION_PAUSED 暂停；SYSTEM$PIPE_STATUS 看状态；错误看 COPY_HISTORY、VALIDATE_PIPE_LOAD
-  - 计费：现在按加载的 GB 收固定 credit（2025-12 起所有版本）；以前是 serverless 计算时间 + 每 1000 个文件的费用，老题可能还按以前的说法
+  - 防重复：14 天内同路径同名的文件不再加载（文件改过也不加载）
+  - 暂停：**PIPE_EXECUTION_PAUSED** = TRUE；新文件照样排队，最多留 14 天；超过 14 天变 **stale**，要用 **SYSTEM$PIPE_FORCE_RESUME** 恢复
+  - 补加载：ALTER PIPE … REFRESH，只补 **7 天**内放进 stage 的文件
+  - 权限：建 pipe 要 schema 上的 **CREATE PIPE**；暂停 / 恢复 / REFRESH 要 pipe 上的 **OPERATE**；看状态（SYSTEM$PIPE_STATUS）要 **MONITOR**
+  - 计费：Resource monitor 管不了，用 Budget（Q38）；以前按计算时间 + 每 1000 个文件收费，老题可能还这么说
+  - Best practice：文件压缩后 100～250 MB，或大约每分钟一个
+  - 不保证加载顺序；错误看 COPY_HISTORY、VALIDATE_PIPE_LOAD
 - 📝 [Q54](题库.md#q54) Auto-ingest Snowpipe（干扰项：Task 定时跑 COPY 不是"一到就加载"；Kafka connector 读的是 Kafka；External table 不加载数据）
 
 - [ ] **87. Snowpipe Streaming [COF-C03]**
