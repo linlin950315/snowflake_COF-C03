@@ -255,8 +255,8 @@ Snowflake 从高到低分三层：
 ### Snowpark 与 Notebooks（32～34 讲）
 - [x] **32. Introduction to Snowpark**
 - ⭐⭐⭐ [Snowpark API](https://docs.snowflake.com/en/developer-guide/snowpark/index) — 支持 Python / Java / Scala；DataFrame 惰性执行，在 Snowflake 内下推计算
-- 📝 [Q15](题库.md#q15) Snowpark 支持语言（S2-29，学完本讲更稳）
-- 📝 [Q21](题库.md#q21) 用 Python 连接 Snowflake（S2-29，学完本讲更稳）
+- 📝 [Q15](题库.md#q15) Snowpark 支持语言（S2-29，学完本讲更稳）　❌ **小测试第 24 题**错选 SQL Scripting，漏了 Scala（Snowpark 只支持 Java / Python / Scala；SQL Scripting 是在 SQL 里写变量、循环的过程式 SQL，不是 Snowpark 的语言）
+- 📝 [Q21](题库.md#q21) 用 Python 连接 Snowflake（S2-29，学完本讲更稳）　❌ **小测试第 25 题**错选 Snowflake CLI（它是命令行工具，在终端里敲 `snow` 命令，题库不算「用 Python 连」；答案 = Snowpark API + Streamlit in Snowflake）
 
 - [ ] **33. Introduction to Snowflake Notebooks [COF-C03]**
 - ⭐⭐⭐ [Snowflake Notebooks](https://docs.snowflake.com/en/user-guide/ui-snowsight/notebooks) — Snowsight 内的 SQL / Python 交互式开发环境
@@ -269,18 +269,18 @@ Snowflake 从高到低分三层：
 - ⭐⭐⭐ [Cortex AI Functions (AISQL)](https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql) — 官网现用 AI_ 前缀：AI_COMPLETE / AI_SENTIMENT / AI_TRANSLATE / AI_EXTRACT / AI_CLASSIFY 等（旧名 COMPLETE、SUMMARIZE 等是 SNOWFLAKE.CORTEX.* 旧函数，考试可能用旧名；AI_FILTER 2026-01 才 GA，不考），直接在 SQL 里调 LLM，无需自建模型
 - ⭐⭐ [Document AI](https://docs.snowflake.com/en/user-guide/snowflake-cortex/document-ai/overview) — 从文档提取结构化信息（此链接现重定向到 Cortex AI Documents 页，官网主推 AI_EXTRACT 提取文档信息）
 - ⭐⭐ [ML Functions](https://docs.snowflake.com/en/guides-overview-ml-functions) — Forecasting、Anomaly Detection、Top Insights（归到本讲为推测）
-- 📝 [Q14](题库.md#q14) ML Functions（Top Insights）
+- 📝 [Q14](题库.md#q14) ML Functions（Top Insights）　❌ **小测试第 26 题**错选 Snowpark（它是写代码的库，分析逻辑要自己写；找出「哪个部门、哪个维度让指标异常」= ML Functions 的 Top Insights）
 - 📝 [Q102](题库.md#q102) Snowflake Cortex
 
 - [ ] **36. Snowflake Cortex: Fine-tuning, Search & Analyst [COF-C03]**（Fine-tuning 不在考试说明里，跳过）
 - ⭐⭐⭐ [Cortex Search](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-overview) — 非结构化文本的混合（向量 + 关键词）RAG搜索
 - ⭐⭐⭐ [Cortex Analyst](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst) — 业务人员用自然语言问结构化数据，自动生成 SQL（依赖语义模型/semantic view；官网页首提示建议迁移到 Cortex Agents）
-- 📝 [Q101](题库.md#q101) Cortex Analyst
+- 📝 [Q101](题库.md#q101) Cortex Analyst　❌ **小测试第 28 题**错选 AI_PARSE_DOCUMENT（它解析 PDF 等文档，不查表；数据在表里、业务人员用自然语言问、不写 SQL = Cortex Analyst）
 
 ### Streamlit（37 讲）
 - [ ] **37. Streamlit**
 - ⭐⭐⭐ [Streamlit in Snowflake](https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit) — 在 Snowflake 内创建和分享数据 / ML 的 Web 应用
-- 📝 [Q11](题库.md#q11) Streamlit in Snowflake（S2-29，学完本讲更稳）
+- 📝 [Q11](题库.md#q11) Streamlit in Snowflake（S2-29，学完本讲更稳）　❌ **小测试第 29 题**错选 Cortex AI（它是调大模型的函数，不做网页；创建和分享 web 应用 = Streamlit in Snowflake）
 
 ## セクション4: Account Access & Security
 

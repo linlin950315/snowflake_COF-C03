@@ -867,6 +867,138 @@ Resource monitor 只有 ACCOUNTADMIN 能建；它只管仓库（包括给仓库�
 
 ---
 
+## S3 AI 与应用开发（32～37 讲）
+
+> 覆盖大纲 1.6：Snowflake Notebooks、Streamlit in Snowflake、Snowpark、Snowflake Cortex（AI SQL functions、Cortex Search、Cortex Analyst）、Snowflake ML。12/12 小测试 6 题错 5、蒙对 1，这组整组先翻。
+
+### 看场景选功能（1.6）
+
+**S3-1**　`1.6`　空表卡：看场景选功能
+
+| 场景 | 选什么 |
+|---|---|
+| 用 Python / Java / Scala 写代码处理 Snowflake 里的数据 | ? |
+| 做一个网页应用，分享给别人用 | ? |
+| 在 Snowsight 里一格一格写 SQL / Python，交互式分析 | ? |
+| 不建模型，直接在 SQL 里调大模型（LLM）处理文本 | ? |
+| 用现成的函数做预测、找异常、找出是什么让指标变了 | ? |
+| 业务人员用自然语言问**表里**的数据，不写 SQL | ? |
+| 对大量**文本**做「模糊」搜索（常用于 RAG） | ? |
+
+<details><summary>答案</summary>
+
+| 场景 | 选什么 |
+|---|---|
+| 用 Python / Java / Scala 写代码处理 Snowflake 里的数据 | **Snowpark** |
+| 做一个网页应用，分享给别人用 | **Streamlit in Snowflake** |
+| 在 Snowsight 里一格一格写 SQL / Python，交互式分析 | **Snowflake Notebooks** |
+| 不建模型，直接在 SQL 里调大模型（LLM）处理文本 | **Snowflake Cortex**（AI SQL functions） |
+| 用现成的函数做预测、找异常、找出是什么让指标变了 | **ML Functions** |
+| 业务人员用自然语言问**表里**的数据，不写 SQL | **Cortex Analyst** |
+| 对大量**文本**做「模糊」搜索（常用于 RAG） | **Cortex Search** |
+
+先问两件事：数据是**表**（结构化）还是**文本 / 文档**（非结构化）？要的是**写代码**、**做界面**，还是**直接要答案**？
+
+</details>
+
+### Snowpark（1.6）
+
+**S3-2**　`1.6`　Snowpark 支持哪三种语言？代码在哪里执行、什么时候执行？
+
+<details><summary>答案</summary>
+
+- **Java、Python、Scala**〔[Q15](题库.md#q15) ❌〕
+- 计算全在 Snowflake 里完成，不用另建集群
+- 惰性执行：DataFrame 写好不马上跑，调用 `collect()` 这类 action 时才把 SQL 发给 Snowflake
+
+**干扰项为什么错**：SQL Scripting（文档叫 Snowflake Scripting）是在 SQL 里写变量、循环、分支的过程式 SQL，不是 Snowpark 的语言；Snowpark Container Services 是跑容器的服务，名字带 Snowpark，但不是写 Snowpark 代码用的语言；Streamlit 是做网页应用的。
+
+</details>
+
+**S3-3**　`1.6`　哪两个界面 / 服务能让用户用 Python 连 Snowflake？为什么 Snowflake CLI、Snowsight 不算？
+
+<details><summary>答案</summary>
+
+- **Snowpark API**（Python 版）和 **Streamlit in Snowflake**（应用本身就用 Python 写）〔[Q21](题库.md#q21) ❌〕
+- Snowflake CLI 是命令行工具，在终端里敲 `snow` 命令，题库不算「用 Python 连」
+- Snowsight 是网页界面；AI_EXTRACT 是从文档里提取字段的 AI 函数
+
+实际工作中还有 Snowflake Connector for Python（S2-29 讲的 driver），这题的选项里没有它。
+
+</details>
+
+### Notebooks 和 Streamlit（1.6）
+
+**S3-4**　`1.6`　Snowflake Notebooks 是什么？有哪几种单元格？SQL 和 Snowpark 查询在哪里跑？
+
+<details><summary>答案</summary>
+
+Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdown** 三种。SQL 和 Snowpark 查询始终在 **warehouse** 上跑。
+
+</details>
+
+**S3-5**　`1.6`　场景：要做一个给 ML / 数据科学用的网页应用，并分享给别人。选什么？它的计算和权限怎么管？
+
+<details><summary>答案</summary>
+
+- **Streamlit in Snowflake**〔[Q11](题库.md#q11) ❌〕
+- Streamlit 本身是开源的 Python 库；放在 Snowflake 里，计算和存储由 Snowflake 管，应用是 Snowflake 里的对象，用 RBAC 控制谁能用
+
+**干扰项为什么错**：Cortex AI 是调大模型的函数，不做网页；Snowsight 是 Snowflake 自己的网页界面（在里面建和打开 Streamlit 应用），不是你做出来分享给别人的应用。
+
+</details>
+
+### Cortex 和 ML（1.6）
+
+**S3-6**　`1.6`　场景：想用 LLM 直接在 Snowflake 里从客户数据得出洞察，不建、不部署自己的模型。选什么？需要什么角色？
+
+<details><summary>答案</summary>
+
+- **Snowflake Cortex**：用 AI SQL functions（`AI_COMPLETE`、`AI_SENTIMENT`、`AI_CLASSIFY` 等）在 SQL 里直接调 LLM〔[Q102](题库.md#q102) 蒙〕
+- 调用权限来自 `SNOWFLAKE.CORTEX_USER` 数据库角色
+- 旧名是 `SNOWFLAKE.CORTEX.COMPLETE` 这类，考试可能用旧名
+
+**干扰项为什么错**：Snowpark ML 是自己用 Python 训练、部署模型的，和「不建模型」正好相反；Marketplace 是拿别人共享的数据和应用；Streamlit 是做网页的。
+
+</details>
+
+**S3-7**　`1.6`　ML Functions 有哪四个？场景：要找出是哪个部门造成了最近的收入下滑，用哪个？
+
+<details><summary>答案</summary>
+
+- **Forecasting**：预测时间序列的未来值
+- **Anomaly Detection**：标出异常值
+- **Classification**：把行分到两个或多个类别
+- **Top Insights**：找出对某个指标有意外影响的维度和值
+- 本题 → ML Functions（**Top Insights**）〔[Q14](题库.md#q14) ❌〕
+- 训练出的模型实例会产生存储费用
+
+**干扰项为什么错**：Snowpark 是写代码的库，分析逻辑要自己写；AI_EXTRACT 是从文档里提取字段的；Snowpipe 是加载数据的。
+
+</details>
+
+**S3-8**　`1.6`　空表卡：Cortex Analyst、Cortex Search、AI_PARSE_DOCUMENT
+
+| | 处理什么数据 | 做什么 |
+|---|---|---|
+| Cortex Analyst | ? | ? |
+| Cortex Search | ? | ? |
+| AI_PARSE_DOCUMENT | ? | ? |
+
+<details><summary>答案</summary>
+
+| | 处理什么数据 | 做什么 |
+|---|---|---|
+| Cortex Analyst | **结构化**数据（表） | 把自然语言问题转成 SQL，在你自己的 warehouse 上跑出答案；以 REST API 提供；靠 semantic view（语义模型）理解表 |
+| Cortex Search | **非结构化**文本 | 低延迟的「模糊」搜索：向量搜索 + 关键词搜索 + 语义重排；常用于 RAG |
+| AI_PARSE_DOCUMENT | 文档（PDF 等） | 解析文档，提取文字，保留版面 |
+
+场景「客户和套餐存在表里，业务人员想问『这个月哪个套餐流失的客户最多』，马上要答案、不写 SQL」→ **Cortex Analyst**〔[Q101](题库.md#q101) ❌〕。Cortex Fine-tuning 是微调模型，不在考试大纲里。
+
+</details>
+
+---
+
 ## JP 日语版考试：术语陷阱
 
 > 日文 → 是什么。依据 Snowflake 日文文档（2026-12-10 核对）。完整对照见 [读题法](COF-C03_读题法.md) 第五节。
