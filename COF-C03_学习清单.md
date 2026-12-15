@@ -1119,20 +1119,34 @@ Snowflake 从高到低分三层：
 - 📝 [Q54](题库.md#q54) Auto-ingest Snowpipe（干扰项：Task 定时跑 COPY 不是"一到就加载"；Kafka connector 读的是 Kafka；External table 不加载数据）
 
 - [ ] **87. Snowpipe Streaming [COF-C03]**
-- ⭐⭐⭐ [Snowpipe Streaming](https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview) — 用 SDK 或 REST API 把**行**直接写进表，**不用先在 stage 里落成文件**；延迟最低约 5 秒
-  - 怎么选：数据已经是云存储里的文件、分钟级可以接受 → Snowpipe；数据是应用、设备不断发来的行，要低延迟 → Snowpipe Streaming
-  - **Channel**：数据从客户端经过 pipe 到目标表的逻辑通道；**offset token** 记录写到了哪里（断了能接着写）
+- ⭐⭐⭐ [Snowpipe Streaming](https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview) — 把**行**直接写进表，**不用先在 stage 里落成文件**，所以适合上游数据**不是文件、而是一行一行单独发来的行**（rows，如应用、IoT 设备、Kafka）
+  - 数据流向：**client application** →（**channel**）→ **pipe** → **table**，整条路线叫 Snowpipe Streaming
+
+    | 环节 | 是什么 |
+    |---|---|
+    | client application | 你自己的程序，四种写法：**Java SDK**、**Python SDK**、**Kafka connector**、**REST API**（直接发 HTTP 请求，适合 IoT 设备这类跑不了 Java / Python SDK 的地方） |
+    | channel | 客户端和 pipe 之间的逻辑通道；**offset token** 记录写到了哪里：打开 channel → 拿到上次提交成功的 offset token → 从下一条接着写，所以断了重连**不丢也不重复**，即 **exactly-once delivery**；channel 闲置 **30 天**会被自动删除，offset token 也一起没了 |
+    | pipe | 和 86 讲 Snowpipe 是同一种 **PIPE 对象**，区别是收的是行、不是 stage 里的文件 |
+    | table | 标准表、Snowflake 管理的 Iceberg 表 |
+
+  - 怎么选：文件、分钟级可以接受 → Snowpipe；行、要低延迟 → Snowpipe Streaming
+  - Snowpipe Streaming 的核心性能：
+    - 低延迟：最快约 **5 秒**能查到
+    - 高吞吐：每张表最高 **10 GB/秒**
+    - 有序：同一个 channel 内按**提交顺序**（submission order）写入，适合时间序列；跨 channel 不保证（Snowpipe 不保证顺序）
+    - 断点续传：客户端崩溃了，也能靠 **offset token** 从断的地方接着写（见上表 channel）
+    - **Schema evolution**：数据里出现新列，Snowflake 会自动加到目标表里；**只支持标准表，不支持 Apache Iceberg 表**
   - 两种架构：
 
     | | Classic | High-performance（2025-09 GA） |
     |---|---|---|
-    | SDK | snowflake-ingest-java（Java） | 新 SDK + REST API |
+    | SDK | snowflake-ingest-java（只有 Java） | 新 SDK（Java、Python）+ REST API |
     | PIPE 对象 | 不用，channel 直接对表 | **必须有 PIPE 对象**（可以在 pipe 里做转换） |
     | 计费 | serverless 计算 + 活跃客户端的时间 | 按写入的**未压缩 GB** |
 
-  - 目标表：标准表、Snowflake 管理的 Iceberg 表
   - **Kafka connector**（v4）用的是 high-performance 架构的 Snowpipe Streaming
-- 📝 [Q42](题库.md#q42) 近实时、立刻能分析 → Snowpipe Streaming（干扰项：Streams 是记录表的变化（CDC），不是加载）
+- 📝 [Q42](题库.md#q42) 近实时、几乎马上能分析 → Snowpipe Streaming
+  - 干扰项：Snowpipe 要先落成文件，分钟级；COPY INTO 是批量加载；Streams 记录的是表的变化（CDC），不负责加载
 
 - [ ] **88. Snowpipe Streaming - Hands-on [COF-C03]** — 实操，考点见 87 讲
 
