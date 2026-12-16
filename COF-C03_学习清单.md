@@ -1152,19 +1152,30 @@ Snowflake 从高到低分三层：
 
 ### 卸载 Data Unloading（89 讲）
 - [ ] **89. Data Unloading**
-- ⭐⭐⭐ [Overview of data unloading](https://docs.snowflake.com/en/user-guide/data-unload-overview) — 两步：**COPY INTO &lt;location&gt;** 把表或查询结果写成文件，放进内部 / 外部 stage（也可以直接写到外部位置）→ 内部 stage 的文件用 **GET** 下载到本地；需要运行中的仓库
+- ⭐⭐⭐ [Overview of data unloading](https://docs.snowflake.com/en/user-guide/data-unload-overview) — 就是**加载倒过来走**：
+  - Loading: local file → (**PUT**) → stage → (**COPY INTO &lt;table&gt;**) → table
+  - Unloading: table → (**COPY INTO &lt;location&gt;**) → stage → (**GET**) → local file
+  - 方向看 INTO 后面：INTO table = 进来（加载进表），INTO stage / 外部位置 = 出去（从表卸载成文件）
+  - GET 只能从 **internal stage** 下载（named / table / user stage 都可以）；external stage 用云厂商自己的工具取
+  - COPY INTO &lt;location&gt; 要用运行中的仓库（写文件要算力）
 - ⭐⭐⭐ [COPY INTO &lt;location&gt;](https://docs.snowflake.com/en/sql-reference/sql/copy-into-location) / [Unloading considerations](https://docs.snowflake.com/en/user-guide/data-unload-considerations)
   - 格式只有 **CSV、JSON、Parquet**；JSON 只能从 VARIANT 列卸载
   - 数据来源可以是任意 SELECT（包括 JOIN）
-  - 默认**并行写成多个文件**（文件名默认以 data_ 开头）；**SINGLE = TRUE** 写成一个文件（可能更慢）
-  - **MAX_FILE_SIZE**：默认 **16 MB**，最大 **5 GB**（S3 / GCS / Azure）；SINGLE = TRUE 时一般要调大
+  - **几个文件、每个多大**：SINGLE + MAX_FILE_SIZE
+    - **SINGLE**：默认 FALSE = **并行写成多个文件**（文件名默认以 data_ 开头，后面加编号，例如 data_0_1_0）；**TRUE** = 写成一个文件（可能更慢）
+    - **MAX_FILE_SIZE**：每个文件的大小上限，默认 **16 MB**，最大 **5 GB**；只是目标值，文件可能稍微超过一点；SINGLE = TRUE 时一般要调大
+  - **文件名撞了怎么办**：OVERWRITE + INCLUDE_QUERY_ID（二选一）
+    - **OVERWRITE**：默认 FALSE；TRUE = **覆盖同名文件**，名字不同的旧文件不会删
+      - 别和 [INSERT](https://docs.snowflake.com/en/sql-reference/sql/insert) 的 **OVERWRITE** 混：那个作用在**表**上，先 **truncate（截断）整张表**再插入新值（"truncated before inserting"），表上的权限保留；在当前事务里执行，不像单独的 TRUNCATE 会自动提交（80 讲）❌ **S7 小测试第 5 题**错选「覆盖表的最新版本」
+    - **INCLUDE_QUERY_ID**：默认 FALSE；TRUE = 文件名里加上这条 COPY 的 **query ID**，名字不会重复，几条 COPY 同时跑也不会互相覆盖
+    - 不能一起用：INCLUDE_QUERY_ID = TRUE 不能和 **OVERWRITE = TRUE** 一起用，也不能和 **SINGLE = TRUE** 一起用
   - **HEADER = TRUE**：文件里带列名；Parquet 会保留表的列名（FALSE 时是 col1、col2…）
   - Parquet 的列类型：在 COPY 的 SELECT 里用 **CAST / `::`** 指定；VARIANT 里的嵌套数据写成 JSON 字符串
   - 默认压缩：CSV、JSON 用 gzip，Parquet 用 Snappy
-  - 其他：NULL_IF（把 SQL NULL 写成指定字符串）、PARTITION BY（按表达式分到不同路径的文件）、OVERWRITE（覆盖同名文件）
+  - 其他：NULL_IF（把 SQL NULL 写成指定字符串）、PARTITION BY（按表达式分到不同路径的文件）
 - 📝 [Q49](题库.md#q49) HEADER = TRUE（干扰项：PARSE_HEADER、SKIP_HEADER 是加载 CSV 用的）
 - 📝 [Q51](题库.md#q51) SINGLE = TRUE
-- 📝 [Q52](题库.md#q52) 卸载在 Query History 里显示什么 ⚠️ 社区 A / C 各半；文档没写卸载对应的 query type，Query History 里看到的 SQL 是 COPY INTO …
+- 📝 [Q52](题库.md#q52) 卸载在 Query History 里显示什么 → COPY（列表里显示 SQL 原文 COPY INTO …）；Unload 是 Query Profile 里的算子名，INSERT 是加载那边的
 - 📝 [Q57](题库.md#q57) CAST / `::` 指定 Parquet 列类型（干扰项：BINARY_AS_TEXT 是加载 Parquet 的选项；EMPTY_FIELD_AS_NULL 管空字段）
 
 ### 半结构化数据 Semi-structured Data（90～94 讲）
@@ -1178,7 +1189,7 @@ Snowflake 从高到低分三层：
 - [ ] **91. Loading and Unloading Semi-structured Data**
 - ⭐⭐⭐ [Considerations for semi-structured data stored in VARIANT](https://docs.snowflake.com/en/user-guide/semistructured-considerations)
   - Snowflake 会把 VARIANT 里常见的元素**抽成列**存，查询能像普通列一样剪枝；含 JSON null 的元素、类型不统一的元素不抽，查它们要扫整个结构
-  - 这几种最好**拆成单独的列**，放在 VARIANT 里查询更慢、更占空间：**字符串形式的日期 / 时间戳**、**字符串里的数字**、**数组**
+  - 这几种最好**拆成单独的列**，放在 VARIANT 里查询更慢、更占空间：**Dates and timestamps**（as strings）、**Numbers within strings**、**Arrays**
   - SQL NULL（值缺失）≠ JSON null（VARIANT 里存成字符串 "null"）
 - ⭐⭐⭐ 加载半结构化数据（文件格式选项见 [CREATE FILE FORMAT](https://docs.snowflake.com/en/sql-reference/sql/create-file-format)）
   - 默认整个对象进**一个 VARIANT 列**，每个顶层对象一行
@@ -1192,10 +1203,24 @@ Snowflake 从高到低分三层：
 - [ ] **92. Accessing Semi-structured Data**
 - ⭐⭐⭐ [Querying semi-structured data](https://docs.snowflake.com/en/user-guide/querying-semistructured)
   - 取值：`列:键` 取第一层，往下用 `.键` 或 `['键']`，数组用 `[下标]`
+    - 例：VARIANT 列 `v` 里存着 `{"name": "Tom", "address": {"city": "Tokyo"}, "tags": ["vip", "new"]}`
+    - `v:name` → "Tom"；`v:address.city` 或 `v:address['city']` → "Tokyo"；`v:tags[0]` → "vip"（下标从 0 开始）
   - **列名不区分大小写，键名区分大小写**
   - 取出来的是 VARIANT，字符串带双引号；用 **`::类型`** 转换（如 `::VARCHAR`）
   - **GET_PATH** 按路径取值，`:` 就是它的简写；**GET** 取一层；路径不存在返回 NULL
   - **FLATTEN**：把 VARIANT / OBJECT / ARRAY 展开成多行的表函数，常和 **LATERAL** 一起用；输出列 SEQ、KEY、PATH、INDEX、VALUE、THIS；RECURSIVE = TRUE 展开所有层，OUTER = TRUE 空的也保留一行
+  - 课上讲的函数（取值的例子用上面的 `v`）：
+
+    | 函数 | 例子 | 结果 |
+    |---|---|---|
+    | **PARSE_JSON** | `PARSE_JSON('{"name": "Tom"}')` | 字符串 → VARIANT |
+    | **ARRAY_CONSTRUCT** | `ARRAY_CONSTRUCT('vip', 'new')` | ["vip", "new"] |
+    | **OBJECT_CONSTRUCT** | `OBJECT_CONSTRUCT('name', 'Tom')` | {"name": "Tom"} |
+    | **FLATTEN** | `SELECT f.value FROM t, LATERAL FLATTEN(input => v:tags) f` | 两行："vip"、"new" |
+    | **GET** | `GET(v, 'name')`；数组 `GET(v:tags, 0)` | "Tom"；"vip" |
+    | **AS VARCHAR** | `CAST(v:name AS VARCHAR)`（= `v:name::VARCHAR`） | Tom（不带双引号） |
+    | GET_PATH（Q75） | `GET_PATH(v, 'address.city')`（= `v:address.city`） | "Tokyo" |
+  - 文档里还有：GET_IGNORE_CASE（键名不区分大小写）、ARRAY_SIZE（数组长度）、OBJECT_KEYS（所有键名）、TYPEOF（值的类型）
 - 📝 [Q75](题库.md#q75) GET_PATH（干扰项：OBJECT_KEYS 返回键的数组；OBJECT_PICK 挑出部分键值对组成新对象；XMLGET 取 XML 元素）
 
 - [ ] **93. Semi-structured Functions**
