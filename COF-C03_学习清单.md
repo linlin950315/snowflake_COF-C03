@@ -373,6 +373,7 @@ Snowflake 从高到低分三层：
 
 **易混对比：**
 - **Network Policy / Rule** 管来源；**Authentication Policy** 管认证方式；**Tri-Secret** 管数据加密的密钥，三者不是一回事
+- **Tri-Secret Secure** vs **Key-pair authentication**：都有「客户手里的一把钥匙」，但 Tri-Secret 是**数据加密**（Snowflake 密钥 + 客户在云 KMS 里的 customer-managed key 组成复合主密钥，保护存着的数据；客户撤销自己的密钥，Snowflake 也解不开数据；Business Critical），Key-pair 是**认证**（RSA 公私钥对代替密码登录，只决定这个用户能不能连进来，适合服务账号；各版本都能用）。题干出现 customer-managed key、KMS、composite master key、protect data → Tri-Secret；出现 login、service account、RSA、private key → Key-pair〔[Q24](题库.md#q24)〕
 - **Rotation**（30 天，旧钥保留用于解密）vs **Rekeying**（1 年，用新钥重新加密数据，旧钥不再使用）：别把 30 天和 1 年混了
 - 想限制 internal stage 访问，需要把 network rule 用在 policy 里，并要求账号参数 `ENFORCE_NETWORK_RULES_FOR_INTERNAL_STAGES = TRUE`（AWS）
 
@@ -427,6 +428,28 @@ Snowflake 从高到低分三层：
 - **Alert**（按条件触发动作）vs **Notification**（只负责发消息）
 
 📝 本模块的题：[Q22](题库.md#q22)、[Q25](题库.md#q25)
+
+#### D2 补充：课程没讲、考试说明有的 3 个考点（2026-12-17 按官方文档写）
+
+**Trust Center**（2.2）— ⭐⭐ [Trust Center](https://docs.snowflake.com/en/user-guide/trust-center/overview)
+- 评估、监控、降低账号的安全风险（evaluate, monitor, and reduce potential security risks）
+- **Scanner**：在后台定期检查账号安全风险的进程，打包成 **scanner package**
+  - **Security Essentials**：默认开启、关不掉，不收 serverless 费用
+  - **CIS Benchmarks**、**Threat Intelligence** 等：默认关闭；开了以后按 serverless 计算收费，默认每天跑一次
+- 结果分两种：**Violation**（违规，配置改好之前一直在，附修复说明，按 low / medium / high / critical 分级）、**Detection**（一次性的事件）
+- 权限：ACCOUNTADMIN 授 **SNOWFLAKE.TRUST_CENTER_VIEWER**（看结果）或 **SNOWFLAKE.TRUST_CENTER_ADMIN**（管 scanner）应用角色；reader account 不支持
+
+**Privacy policies**（2.2）— ⭐⭐ [Differential privacy](https://docs.snowflake.com/en/user-guide/diff-privacy/differential-privacy-overview)
+- **Privacy policy**：schema 级对象，把**隐私预算（privacy budget）**和用户关联；挂在表或视图上，表就成了 privacy-protected；一张表或视图只能挂一个
+- **Differential privacy**：在查询结果里加**噪声（noise）**，让人没法从结果反推出某一个人；privacy budget 限制累计能承受多少隐私损失
+- Enterprise 及以上；2024-10 GA
+- 相关、但不是同一个对象：**Aggregation policy**（查询必须聚合，每组至少 MIN_GROUP_SIZE 条，太小的组并进 remainder 组）、**Projection policy**（列不能出现在 SELECT 的结果里，但能用在 WHERE 里）；都要 Enterprise 及以上；文档把这两个和 masking、row access 放在一起，叫 data protection policies
+
+**Logging and tracing**（2.1）— ⭐⭐ [Logging, tracing, and metrics](https://docs.snowflake.com/en/developer-guide/logging-tracing/logging-tracing-overview)
+- 收集 UDF、存储过程等 handler 代码的遥测数据：**log messages**、**trace events**、**metrics**（CPU、内存）
+- 存进 **event table**：默认是 **SNOWFLAKE.TELEMETRY.EVENTS**；也能自己建，再关联到账号或数据库（数据库上的优先于账号上的；关联到数据库要 Enterprise）
+- 级别参数：**LOG_LEVEL**（DEBUG / INFO / WARN / ERROR / FATAL / OFF）、**TRACE_LEVEL**（ALWAYS / ON_EVENT / OFF）、**METRIC_LEVEL**（ALL / NONE）；能设在账号、数据库、schema、函数 / 过程、会话上；几处都设了，用**最详细（most verbose）**的那个
+- 费用：serverless 计算，按算力和 cloud services 收费
 
 #### 其他：Git 集成 Git Integration（Q44）
 
@@ -846,7 +869,7 @@ Snowflake 从高到低分三层：
   - **微分区 Micro-partitions**：每个 50～500 MB（未压缩），列式存储，各列分开存
     - 自动划分，用户不能定义、不能改大小；不可变（immutable），数据修改时只重写受影响的微分区，旧的留给 Time Travel 和 Fail-safe（S2-8）
     - 别和重新聚类 reclustering 混：两者都是生成新的微分区替换旧的。数据修改是因为内容变了；reclustering 是按 clustering key 把相似数据重排到一起，为了改善剪枝 pruning（76 讲）
-  - **每个微分区 micro-partition 存的元数据**：每列值的范围（range of values）、不同值的个数（number of distinct values），以及其他用于优化的属性（Q91）
+  - **每个微分区 micro-partition 存的元数据**：每列值的范围（range of values，即每列的最小值 / 最大值）、不同值的个数（number of distinct values），以及其他用于优化的属性（Q91）
   - **Pruning（剪枝）**：查询时根据元数据跳过不需要的微分区 micro-partitions
   - **微分区和聚类的关系**：微分区是存数据的单位；聚类 data clustering 说的是相近的值是不是集中在少数几个微分区里
     - 微分区按数据插入/加载的顺序自动切分（"using the ordering of the data as it is inserted/loaded"）。数据通常本来就按日期、地区这类自然维度有序（natural dimensions），按这个顺序加载，聚类自然就好
@@ -1244,7 +1267,7 @@ Snowflake 从高到低分三层：
 
 ## セクション8: Data Transformations
 
-按课程每一讲对应官方文档（95～101 讲共 7 讲 + 小测试6，共 26 分钟）。笔记是 Claude 按官方文档预写的草稿（2026-12-09 核对），看完每讲视频对照着改。题目按讲次归属是根据课程标题和文档内容推测的，看完如发现不符再调整。
+按课程每一讲对应官方文档（95～101 讲共 7 讲 + 小测试6，共 26 分钟）。笔记是 Claude 按官方文档写的（2026-12-09 核对，2026-12-17 按考试说明再查一遍）。12/17 定：S8 不看视频，读笔记 + 做题。题目按讲次归属是根据课程标题和文档内容推测的，看完如发现不符再调整。
 
 ### 📌 考试说明对照
 
@@ -1253,7 +1276,7 @@ Snowflake 从高到低分三层：
 | 考点（考试说明原文） | 本章位置 |
 |---|---|
 | **4.4 Perform data transformation techniques** | |
-| Using data：Structured | 下面「总览」 |
+| Using data：Structured | 下面「总览」的三类数据对比 |
 | Using data：Semi-structured | S7 的 90～94 讲 |
 | Using data：Unstructured | 99～101 讲 |
 | 3.1 Create and use stages 里的 Directory tables（D3） | 100 讲 |
@@ -1286,10 +1309,15 @@ Snowflake 从高到低分三层：
 | 用 REST 下载 stage 里的文件 | GET /api/files/ | — |
 
 ### 总览
-- ⭐⭐ [Structured data types](https://docs.snowflake.com/en/sql-reference/data-types-structured) — 考试说明 4.4 的「Structured」（视频大概不讲）：
-  - **Structured types**：ARRAY、OBJECT、MAP，声明了元素 / 键 / 值的类型（如 ARRAY(NUMBER)、MAP(VARCHAR, VARCHAR)）；MAP 只有 structured 版本
-  - 和半结构化（VARIANT 里的 OBJECT / ARRAY）的区别：半结构化不声明类型；取不存在的键，structured 编译时报错，半结构化返回 NULL
-  - 普通表可以有 structured type 的列；dynamic、hybrid、external 表不支持
+- ⭐⭐⭐ 考试说明 4.4 的「Using data」分三类数据：
+
+  | | 是什么 | 在 Snowflake 里怎么存、怎么用 | 本课程 |
+  |---|---|---|---|
+  | **Structured** | 固定的行和列，每列有数据类型 | 普通表，用标准 SQL 查 | 下面的函数（96～98 讲） |
+  | **Semi-structured** | 自带结构但不固定，如 JSON、Avro、Parquet、ORC、XML | VARIANT / OBJECT / ARRAY 列，用 `:` 路径和 FLATTEN 查 | S7 的 90～94 讲 |
+  | **Unstructured** | 没有固定结构，如图片、PDF、音频、视频 | 文件放在 stage，用 URL、directory table、UDF 处理 | 99～101 讲 |
+
+- ⭐ [Structured data types](https://docs.snowflake.com/en/sql-reference/data-types-structured)（区分即可）— ARRAY、OBJECT、MAP 声明了元素 / 键 / 值的类型（如 ARRAY(NUMBER)）；半结构化的 OBJECT / ARRAY 不声明类型。取不存在的键：structured 报错，半结构化返回 NULL
 
 ### 导入（95 讲）
 - [ ] **95. Data Transformations Introduction** — 本章目录
@@ -1303,7 +1331,7 @@ Snowflake 从高到低分三层：
   | **Scalar** | 一行 → 一个值 | UPPER、TO_DATE |
   | **Aggregate** | 多行 → 一行 | SUM、COUNT、APPROX_COUNT_DISTINCT |
   | **Window** | 每行看它所在的窗口 → **每行一个结果** | ROW_NUMBER、RANK、LAG、SUM() OVER |
-  | **Table** | 返回一组行，在 FROM 里用 **TABLE(…)** 包起来 | FLATTEN、RESULT_SCAN、VALIDATE、INFER_SCHEMA |
+  | **Table** | 返回一组行，在 FROM 里用 **TABLE(…)** 包起来 | FLATTEN、VALIDATE、INFER_SCHEMA |
   | **System** | 控制 / 信息，多数以 **SYSTEM$** 开头 | SYSTEM$CANCEL_QUERY、SYSTEM$CLUSTERING_DEPTH |
 
   - 另外还有自己写的 UDF / UDTF（S2-21）；按用途还分 conversion、string、date & time、semi-structured（S7-93）、file（99 讲）等
@@ -1319,7 +1347,7 @@ Snowflake 从高到低分三层：
     | **DENSE_RANK** | 1、2、3、3、**4**（不跳号） |
     | **ROW_NUMBER** | 1、2、3、4、5（不并列） |
 
-- ⭐⭐ [QUALIFY](https://docs.snowflake.com/en/sql-reference/constructs/qualify) — 按窗口函数的结果过滤，就像 HAVING 之于 GROUP BY；执行顺序 FROM → WHERE → GROUP BY → HAVING → 窗口函数 → **QUALIFY** → DISTINCT → ORDER BY → LIMIT
+- ⭐⭐ [QUALIFY](https://docs.snowflake.com/en/sql-reference/constructs/qualify) — 按窗口函数的结果过滤，就像 HAVING 之于 GROUP BY（窗口函数算完才能过滤，所以 WHERE 里不能用窗口函数）
 - ⭐⭐ [Conversion functions](https://docs.snowflake.com/en/sql-reference/functions-conversion)
   - 显式转换三种写法：CAST、`::`、TO_类型 函数（如 TO_DATE；DATE() 和 TO_DATE 一样）；转不了就**报错**
   - **TRY_** 版本（TRY_CAST、TRY_TO_DATE、TRY_TO_NUMBER…）：转不了返回 **NULL**，不报错；只接受**字符串**输入
@@ -1335,7 +1363,6 @@ Snowflake 从高到低分三层：
   | 出现最多的值 | **Space-Saving** | **APPROX_TOP_K** | — |
   | 百分位数 | **t-Digest** | **APPROX_PERCENTILE** | — |
 
-  - HyperLogLog 平均相对误差约 **1.62%**
   - 都是聚合函数
   - **State 函数**：_ACCUMULATE 存中间状态 → _COMBINE 合并多个状态 → _ESTIMATE 从状态算结果（HLL、APPROX_TOP_K、APPROX_PERCENTILE 都有；MinHash 是 MINHASH + MINHASH_COMBINE）；用于增量数据，比如每天存一份状态，月底合起来算整月的去重数
 
@@ -1369,7 +1396,9 @@ Snowflake 从高到低分三层：
   | 有效期 | **24 小时**（跟结果缓存一样长） | **永久** | 自己设（默认 1 小时，最长 7 天） |
   | 谁能用 | **只有生成它的用户** | 对 stage 有权限的角色（外部 stage USAGE / 内部 stage READ） | **拿到链接的任何人，不用登录** |
   | 用途 | 临时给人访问；通过 secure view 共享 | 自建应用要永久链接 | BI 工具、报表 |
+  | 指向 / 怎么下载 | Snowflake 的 `/api/files/` 地址；要用 **REST API** 认证后下载（101 讲） | 同左 | 自带**访问令牌**（pre-signed access token），浏览器**直接打开**就能下载，**不走 REST API** |
 
+  - **调用这三个函数生成 URL 都需要对 stage 有权限**：外部 stage 要 **USAGE**，内部 stage 要 **READ**
   - 通过 share 的 secure view 共享文件：用 scoped URL（或 pre-signed URL），**不能用 file URL**；consumer 查 view 时才生成 URL
   - 把文件位置传给 UDF 时，文档建议总是用 scoped URL
 - ⭐⭐ [File functions](https://docs.snowflake.com/en/sql-reference/functions-file) — 除了上面三个 URL 函数，还有 GET_STAGE_LOCATION（stage 的 URL）、GET_RELATIVE_PATH（绝对路径 → 相对路径）、GET_ABSOLUTE_PATH（相对路径 → 绝对路径）
@@ -1391,7 +1420,7 @@ Snowflake 从高到低分三层：
   - 认证：OAuth 或 key pair（JWT）
   - 权限：scoped URL 只有生成它的用户能用；file URL 要求角色对 stage 有权限（外部 stage USAGE / 内部 stage READ）
 
-- [ ] **小测试6: Data Transformations Quiz**
+- [x] **小测试6: Data Transformations Quiz**（10 题，题目和解析在 [小测试.md](小测试.md)）：第一次（12-17，没看视频、只读笔记）10/10
 
 ### 📝 本章题目（题库）
 
@@ -1462,13 +1491,15 @@ Data Exchange（116 讲）考试说明里没有。
 | 双方合起来分析，但都不让对方看原始数据 | Data clean room | — |
 
 ### 存储层 Storage Layer（102～104 讲）
-- [ ] **102. Storage, Data Protection & Data Sharing Introduction** — 本章目录
-- [ ] **103. Storage Layer Overview**
+- [x] **102. Storage, Data Protection & Data Sharing Introduction** — 本章目录
+- [x] **103. Storage Layer Overview**
 - ⭐⭐ [Key Concepts & Architecture](https://docs.snowflake.com/en/user-guide/intro-key-concepts)（Database storage 一节）— 数据加载进表时，Snowflake 把它整理成内部优化的、**压缩的、列式**格式，存在云存储里；自动切成微分区（S2-8 已写）
 - 存储按**压缩后**的大小计费（110 讲）
 
-- [ ] **104. Micro-partitions**
+- [x] **104. Micro-partitions**
 - ⭐⭐⭐ [Micro-partitions & Data Clustering](https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions) — 要点在 S2-8、S6-75 写过：50～500 MB（未压缩）、列式、自动划分、不可变、每个微分区记着元数据（值的范围、不同值的个数）
+  - **值的范围 range of values = 每列在这个微分区里的最小值和最大值（min / max）**：查询的过滤条件落在某个微分区的 min～max 之外，就直接跳过它 → 剪枝 pruning（S6-75）；`SELECT COUNT(*)` 这类查询直接用元数据算，不用仓库（Q89）
+  - **DML 也靠元数据**：DELETE、UPDATE、MERGE 都利用微分区元数据（"take advantage of the underlying micro-partition metadata"），先看每个微分区的 min / max，找出要改的那些微分区，再只重写它们；**删除整张表的所有行**是只改元数据的操作（metadata-only operation）
 - 和本章的关系：微分区不可变，改数据 = 写新的微分区，旧的留给 **Time Travel → Fail-safe**（105 讲）；克隆就是共用同一批微分区（107 讲）
 
 ### 数据保护 Time Travel / Fail-safe / Cloning（105～108 讲）

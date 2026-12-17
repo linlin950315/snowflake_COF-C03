@@ -48,11 +48,15 @@
 
 </details>
 
-**S6-03**　`4.3`　场景：一条查询每 8 小时跑一次，数据一直没变；第 30 天加载了新数据，之后这条查询变慢了。为什么？
+**S6-03** 🔴　`4.3`　场景：一条查询每 8 小时跑一次，数据一直没变；第 30 天加载了新数据，之后这条查询变慢了。为什么？
 
 <details><summary>答案</summary>
 
-每次复用都把 24 小时重新计，所以前 30 天结果一直有效。第 30 天数据变了，缓存的结果作废，只能重新算。让它失效的是**数据变了**，不是 24 小时。〔[Q109](题库.md#q109) ❌〕
+每次复用都把 24 小时重新计，所以前 30 天结果一直有效。第 30 天数据变了，缓存的结果作废，只能重新算。让它失效的是**数据变了**，不是 24 小时。〔[Q109](题库.md#q109) ❌❌ 12-17 又选了 24 小时〕
+
+**区分**：24 小时是「一直没人用」时的过期时间，每复用一次重新计。每 8 小时跑一次 < 24 小时，永远续得上 → 只剩「数据变了」能让它作废（第 30 天）。31 天上限还没到，数据就先变了。
+
+**例**：第 0 天加载后第一次跑 5 分钟 → 之后每 8 小时一次，30 秒（复用结果）→ 第 30 天加载新数据 → 结果作废，再跑又是 5 分钟。
 
 </details>
 
@@ -85,7 +89,7 @@ Result cache（只要角色有权限）和元数据还能用；warehouse cache �
 
 <details><summary>答案</summary>
 
-不要，结果直接从微分区元数据算出来。显示 **Metadata-based Result**。〔[Q89](题库.md#q89) ❌〕
+不要，结果直接从微分区元数据算出来。显示 **Metadata-based Result**。〔[Q89](题库.md#q89) ❌ → 12-17 ✔〕
 
 </details>
 
@@ -93,7 +97,7 @@ Result cache（只要角色有权限）和元数据还能用；warehouse cache �
 
 <details><summary>答案</summary>
 
-挂起时 warehouse cache 被清空，第一条查询得重新从存储读数据。改善：把 AUTO_SUSPEND 调长（取舍：挂起省 credit，不挂起留住缓存）。〔[Q84](题库.md#q84) ❌、[Q82](题库.md#q82)〕
+挂起时 warehouse cache 被清空，第一条查询得重新从存储读数据。改善：把 AUTO_SUSPEND 调长（取舍：挂起省 credit，不挂起留住缓存）。〔[Q84](题库.md#q84) ❌ → 12-17 ✔、[Q82](题库.md#q82)〕
 
 - 文档的 AUTO_SUSPEND 建议：BI / SELECT 查询仓库**至少 10 分钟**；DevOps、Data Science 约 5 分钟；跑 task 的仓库立即挂起
 - 缓存只有三种。选项里出现「预编译版本 precompiled」这种说法就排除
@@ -123,19 +127,27 @@ Result cache（只要角色有权限）和元数据还能用；warehouse cache �
 
 </details>
 
-**S6-09**　`4.1`　查询溢出到远程存储。把仓库改成多集群，有没有用？
+**S6-09** 🔴　`4.1`　查询溢出到远程存储。把仓库改成多集群，有没有用？
 
 <details><summary>答案</summary>
 
-没用。多集群解决的是并发排队，不会给单条查询更多内存。应该加大仓库，或分小批处理。〔[Q70](题库.md#q70) ❌〕
+没用。多集群解决的是并发排队，不会给单条查询更多内存。应该加大仓库，或分小批处理。〔[Q70](题库.md#q70) ❌❌ 12-17 又选了加集群〕
+
+**区分**：size = 仓库大小（XS → S → M …），加大 → 每台机器内存更多 → 管溢出；clusters = 多集群仓库的集群数，多开几个同样大小的集群 → 管排队。选项里写 "warehouse clusters" 就是在说集群数。
+
+**例**：一条大 JOIN 在 M 号仓库上溢出到远程存储 → 改成 L，或分批处理。100 个人同时查、在排队 → 多集群从 1 加到 3。
 
 </details>
 
-**S6-10**　`4.1`　场景：要找出一条慢查询里**哪些操作（operations）**最耗时，用什么？为什么不用 QUERY_HISTORY？
+**S6-10** 🔴　`4.1`　场景：要找出一条慢查询里**哪些操作（operations）**最耗时，用什么？为什么不用 QUERY_HISTORY？
 
 <details><summary>答案</summary>
 
-Query Profile 的 **Most Expensive Nodes**。QUERY_HISTORY 一条查询只有一行，看不到 operator。〔[Q65](题库.md#q65) ❌〕
+Query Profile 的 **Most Expensive Nodes**。QUERY_HISTORY 一条查询只有一行，看不到 operator。〔[Q65](题库.md#q65) ❌❌ 12-17 选了 WAREHOUSE_LOAD_HISTORY〕
+
+**区分**：看**一条查询内部**哪一步慢 → Query Profile（operator 树）。QUERY_HISTORY = 每条查询一行（总耗时、扫描量）；WAREHOUSE_LOAD_HISTORY = 仓库忙不忙（在跑的、排队的查询数），不看某条查询内部。SOS 是加速点查的服务，不是分析工具。
+
+**例**：一条查询跑了 10 分钟 → 打开 Query Profile，Most Expensive Nodes 显示一个 Join 占了 80% 的时间 → 问题在这个 Join。
 
 </details>
 
@@ -295,7 +307,7 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 - point lookup（点查）：用等号查一个具体的值，只返回几行
 - 高基数：列里不同的值很多（ID、邮箱、UUID）
-- 选 **Search Optimization Service**。基数太高的列不适合直接做 clustering key。〔[Q72](题库.md#q72) ❌〕
+- 选 **Search Optimization Service**。基数太高的列不适合直接做 clustering key。〔[Q72](题库.md#q72) ❌❌ 12-17 没答出〕
 
 **区分**：高基数 + 用等号查一个值 → SOS；基数适中 + 范围过滤或排序 → clustering。ID、UUID 这种基数很高的列，文档说不适合直接当 clustering key。
 
@@ -338,7 +350,7 @@ Query Profile → TableScan operator → Statistics 里的 Partitions scanned / 
 
 <details><summary>答案</summary>
 
-MV。普通视图只存一条 SELECT，每次查询都重新算，不会变快。〔[Q76](题库.md#q76) ❌〕
+MV。普通视图只存一条 SELECT，每次查询都重新算，不会变快。〔[Q76](题库.md#q76) ❌ → 12-17 ✔〕
 
 **区分**：普通视图只存 SQL，每次查都重算，不会变快；MV 存结果，快，但要花维护费、占存储。结果常变、很少用、或者计算本来就便宜 → 普通视图就够。
 
@@ -435,7 +447,11 @@ MV、SOS、QAS 都要 **Enterprise** 及以上；Automatic Clustering **Standard
 | Compute（虚拟仓库） | 执行 SELECT、DML、加载（`COPY INTO <table>`）、卸载（`COPY INTO <location>`）；仓库互相隔离，可随时调大小、自动挂起和恢复 |
 | Storage | 存数据本身：列式、压缩、加密；结构化、半结构化、非结构化都能存 |
 
-⚠️ 元数据描述 Storage 里的数据，但归 **Cloud Services** 管。〔[Q2](题库.md#q2) ❌、[Q13](题库.md#q13) ❌〕
+⚠️ 元数据描述 Storage 里的数据，但归 **Cloud Services** 管。〔[Q2](题库.md#q2) ❌ → 12-17 ✔、[Q13](题库.md#q13) ❌❌〕
+
+**区分**：Compute 层的特征都离不开「仓库」：随时调大小、自动挂起 / 恢复、按秒计费（每次启动最少 60 秒）。认证、元数据、查询优化不用仓库 → Cloud Services。「存储和集群数绑定」违反存算分离，一定错。
+
+**例**：[Q13](题库.md#q13) 的五个说法：随时调仓库大小 ✔、自动启停 ✔；按小时计费 ✘（按秒）；每天 10% 免费 ✘（那是 Cloud Services 的计费规则）；存储和集群数绑定 ✘。
 
 </details>
 
@@ -555,7 +571,11 @@ Transient 表：没有 Fail-safe，Time Travel 最多 1 天。〔[Q19](题库.md
 
 <details><summary>答案</summary>
 
-数据在外部 stage 里，Snowflake 只存元数据；只读；建 **insert-only** stream。〔[Q6](题库.md#q6) ❌、[Q56](题库.md#q56) ❌〕
+数据在外部 stage 里，Snowflake 只存元数据；只读；建 **insert-only** stream。〔[Q6](题库.md#q6) ❌❌、[Q56](题库.md#q56) ❌ → 12-17 蒙对〕
+
+**区分**：外部表的数据一直在外部存储，Snowflake 只存元数据（文件在哪、有哪些列）。没有「内部 transient table / directory table」替它存数据；directory table 是 stage 上的文件清单，和外部表是两回事。
+
+**例**：S3 上的 sales/*.parquet 建成外部表 → 每次查询都去 S3 读文件。外部只会多出新文件，Snowflake 看不到文件被改 → 只能记新增的行 → insert-only stream。
 
 </details>
 
@@ -662,14 +682,18 @@ Account / Session / Object。下层覆盖上层：
 
 </details>
 
-**S2-21**　`1.3`　UDF、UDTF、UDAF 有什么区别？SQL UDF 能引用哪些对象？
+**S2-21** 🔴　`1.3`　UDF、UDTF、UDAF 有什么区别？SQL UDF 能引用哪些对象？
 
 <details><summary>答案</summary>
 
 - UDF（标量）：每行返回一个值
 - UDTF（表函数）：每行返回一个表格结果，在 FROM 里用 `TABLE(...)` 调用
 - UDAF（聚合）：对多行做计算，只有 Python 支持
-- SQL UDF 能引用：表、视图、其他函数〔[Q67](题库.md#q67) ❌〕
+- SQL UDF 能引用：表、视图、其他函数〔[Q67](题库.md#q67) ❌❌〕
+
+**区分**：题库按文档原词出题。文档写的是 "such as a table, view, or other function"，所以选 View；Stream、外部表、MV 文档没提，别选。
+
+**例**：一个 SQL UDF 返回某个视图里的订单总数 → 引用的是视图。
 
 </details>
 
@@ -701,11 +725,15 @@ Account / Session / Object。下层覆盖上层：
 
 </details>
 
-**S2-24**　`3.2`　Stream 什么时候会失效（stale）？保留期最多自动延长几天？源表改名会不会失效？用 CREATE OR REPLACE 重建源表呢？
+**S2-24** 🔴　`3.2`　Stream 什么时候会失效（stale）？保留期最多自动延长几天？源表改名会不会失效？用 CREATE OR REPLACE 重建源表呢？
 
 <details><summary>答案</summary>
 
-stream 的 offset 超出源表的数据保留期就失效。源表保留期不到 14 天时会自动延长，默认最多延长到 **14 天**（`MAX_DATA_EXTENSION_TIME_IN_DAYS`）。改名**不会**失效；重建源表**会**失效。一张表可以建多个 stream。stage 本身不能建 stream，只能跟踪它的 directory table。〔[Q55](题库.md#q55) ❌〕
+stream 的 offset 超出源表的数据保留期就失效。源表保留期不到 14 天时会自动延长，默认最多延长到 **14 天**（`MAX_DATA_EXTENSION_TIME_IN_DAYS`）。改名**不会**失效；重建源表**会**失效。一张表可以建多个 stream。stage 本身不能建 stream，只能跟踪它的 directory table。〔[Q55](题库.md#q55) ❌❌〕
+
+**区分**：一张表可以建多个 stream；改名不失效；stage 本身不能建 stream，只能建在它的 directory table 上（"external stages" 是坑）；表被删或被 CREATE OR REPLACE 重建 → 书签所在的那张表没了 → 失效（题库答案）。
+
+**例**：把 orders 改名为 orders_v2 → stream 照常用；CREATE OR REPLACE TABLE orders → stream 失效。
 
 </details>
 
@@ -733,11 +761,15 @@ stream 的 offset 超出源表的数据保留期就失效。源表保留期不�
 
 </details>
 
-**S2-26**　`3.2`　场景各选什么？① 只处理变化的行，每 20 分钟自动跑，不用人工；② 从两张表汇总数据，不想自己管依赖和调度
+**S2-26** 🔴　`3.2`　场景各选什么？① 只处理变化的行，每 20 分钟自动跑，不用人工；② 从两张表汇总数据，不想自己管依赖和调度
 
 <details><summary>答案</summary>
 
-① Stream + 定时 Task〔[Q60](题库.md#q60)〕；② Dynamic Table〔[Q112](题库.md#q112) ❌〕
+① Stream + 定时 Task〔[Q60](题库.md#q60)〕；② Dynamic Table〔[Q112](题库.md#q112) ❌❌〕
+
+**区分**：Transient 是「表的类型」（没有 Fail-safe，省存储），只是普通的存储表，数据要自己写进去，不会自动更新，也不管依赖；Dynamic Table 是「写一条查询，Snowflake 自动刷新、自动管依赖」。MV 只能用一张表；stream 只是书签，不是结果表。题眼「不用手动跟踪依赖」→ Dynamic Table。
+
+**例**：订单表 JOIN 客户表做每小时的销售汇总 → 建一个 Dynamic Table，target lag 设 1 小时，两张表变了它自己跟着刷新。
 
 </details>
 
@@ -752,22 +784,30 @@ stream 的 offset 超出源表的数据保留期就失效。源表保留期不�
 
 </details>
 
-**S2-28**　`3.2`　Dynamic Table 设了增量刷新，却只能全量刷新。可能是查询里用了什么？
+**S2-28** 🔴　`3.2`　Dynamic Table 设了增量刷新，却只能全量刷新。可能是查询里用了什么？
 
 <details><summary>答案</summary>
 
-不支持增量的写法：LATERAL JOIN（LATERAL FLATTEN 可以）、EXCEPT / INTERSECT / MINUS；UDTF 只能放在 lateral join 里，而且一律全量刷新。DISTINCT、GROUP BY、UNION ALL 都支持增量。〔[Q62](题库.md#q62) ❌〕
+不支持增量的写法：LATERAL JOIN（LATERAL FLATTEN 可以）、EXCEPT / INTERSECT / MINUS；UDTF 只能放在 lateral join 里，而且一律全量刷新。DISTINCT、GROUP BY、UNION ALL 都支持增量。〔[Q62](题库.md#q62) ❌❌〕
+
+**区分**：判断方法（我的推理，不是文档原话）：上游一行变了，Snowflake 能不能算出哪几行结果跟着变。DISTINCT、GROUP BY、UNION ALL 算得出 → 增量；普通 LATERAL JOIN 要对左表每一行重跑右边的子查询，算不出 → 全量。
+
+**例**：UNION ALL = 两张表上下拼在一起，上游多一行，结果就多一行，最好算。
 
 </details>
 
 ### 工具与连接（1.2、3.3）
 
-**S2-29**　`1.2`　SnowSQL 和 Snowflake CLI 各主要用来做什么？
+**S2-29** 🔴　`1.2`　SnowSQL 和 Snowflake CLI 各主要用来做什么？
 
 <details><summary>答案</summary>
 
-- SnowSQL：legacy 命令行客户端，跑 SQL 查询和所有 DDL / DML，包括**加载和卸载数据**〔[Q9](题库.md#q9) ❌〕
+- SnowSQL：legacy 命令行客户端，跑 SQL 查询和所有 DDL / DML，包括**加载和卸载数据**〔[Q9](题库.md#q9) ❌❌〕
 - Snowflake CLI（`snow`）：新一代开发者工具，用来**创建、管理、更新应用**（Streamlit、Native Apps、Snowpark 等）；能装在 Linux / macOS / Windows〔[Q1](题库.md#q1) 蒙〕
+
+**区分**：SnowSQL = 老的命令行客户端，题眼是**加载和卸载数据**；Snowflake CLI = 新的，管理应用（Native Apps、Streamlit、Snowpark）。做看板、看监控不是命令行工具的事 → Snowsight。
+
+**例**：本地有个 sales.csv 要放进表 → 在 SnowSQL 里 PUT 到 stage，再 COPY INTO 表。
 
 </details>
 
@@ -782,13 +822,13 @@ stream 的 offset 超出源表的数据保留期就失效。源表保留期不�
 3. `config.toml` / `connections.toml` 里定义的连接
 4. 通用环境变量（`SNOWFLAKE_ROLE`）
 
-⚠️ [Q17](题库.md#q17) 的答案说「SNOWFLAKE_ROLE 优先于 config.toml」，和文档相反；那道题记住这个答案：返回 SYSADMIN，是因为环境变量 SNOWFLAKE_ROLE 盖过了 config.toml 里的 role，另外三个说法明显不对。〔Q17 ❌〕
+⚠️ [Q17](题库.md#q17) 的答案说「SNOWFLAKE_ROLE 优先于 config.toml」，和文档相反；那道题记住这个答案：返回 SYSADMIN，是因为环境变量 SNOWFLAKE_ROLE 盖过了 config.toml 里的 role，另外三个说法明显不对。〔Q17 ❌ → 12-17 蒙对〕
 
-VS Code 扩展：`connections.toml`〔[Q107](题库.md#q107) ❌〕。
+VS Code 扩展：`connections.toml`〔[Q107](题库.md#q107) ❌ → 12-17 在 connections.toml 和 connections.config 之间犹豫，算蒙对；connections.config 这个文件不存在〕。
 
 </details>
 
-**S2-31**　`1.2`　Snowflake CLI 的三种变量模板语法，各怎么写？默认启用吗？
+**S2-31** 🔴　`1.2`　Snowflake CLI 的三种变量模板语法，各怎么写？默认启用吗？
 
 <details><summary>答案</summary>
 
@@ -798,7 +838,11 @@ VS Code 扩展：`connections.toml`〔[Q107](题库.md#q107) ❌〕。
 | LEGACY | `&var` / `&{ var }` | 启用（沿用 SnowSQL，已弃用） |
 | JINJA | `{{ var }}` | 不启用，要加 `--enable-templating JINJA` |
 
-〔[Q3](题库.md#q3) ⚠️ ❌〕
+〔[Q3](题库.md#q3) ⚠️ ❌❌ 12-17 没答出〕
+
+**区分**：STANDARD / LEGACY / JINJA 是「语法」；NONE（全关）和 ALL（全开）是「开关」，不是语法，先排除。题库答案是 LEGACY + JINJA ⚠️（有争议），按题库记。
+
+**例**：SQL 文件里写 `USE DATABASE <% db %>;`，执行时传 `-D "db=dev"` → 跑之前替换成 dev。
 
 </details>
 
@@ -812,15 +856,19 @@ VS Code 扩展：`connections.toml`〔[Q107](题库.md#q107) ❌〕。
 
 </details>
 
-**S2-33**　`3.3`　Git 集成要建哪几个对象？
+**S2-33** 🔴　`3.3`　Git 集成要建哪几个对象？
 
 <details><summary>答案</summary>
 
 - **API integration**：一定要建
 - **Secret**（存用户名和 token）：用 token 访问私有仓库时要建；用 OAuth 或公开仓库就不用
 - Git repository 对象（`CREATE GIT REPOSITORY`）：要把仓库克隆进 Snowflake 时才建；文档更推荐直接用 Git workspace
-- 没有 security integration〔[Q44](题库.md#q44) ⚠️ ❌ 用 token：按文档记 secret + API integration〕
+- 没有 security integration〔[Q44](题库.md#q44) ⚠️ ❌❌ 用 token：按文档记 secret + API integration〕
 - 也不用 storage integration：那是外部 stage 连云存储（S3 / GCS / Azure）用的，和 Git 无关
+
+**区分**：API integration = 通往 Git 服务的门；secret = 放 token 的保险箱。题干有 token 就一定有 secret。Security integration 管 SSO / OAuth / SCIM；storage integration 管云存储。
+
+**例**：用 GitHub 的个人访问令牌连私有仓库 → token 放进 secret，API integration 里允许用这个 secret。
 
 </details>
 
@@ -861,7 +909,7 @@ Resource monitor 只有 ACCOUNTADMIN 能建；它只管仓库（包括给仓库�
 
 <details><summary>答案</summary>
 
-① Budgets〔[Q37](题库.md#q37)〕；② Budget。Snowpipe 是 serverless，resource monitor 管不了〔[Q38](题库.md#q38) ❌〕
+① Budgets〔[Q37](题库.md#q37)〕；② Budget。Snowpipe 是 serverless，resource monitor 管不了〔[Q38](题库.md#q38) ❌ → 12-17 蒙对〕
 
 </details>
 
@@ -994,6 +1042,1355 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 | AI_PARSE_DOCUMENT | 文档（PDF 等） | 解析文档，提取文字，保留版面 |
 
 场景「客户和套餐存在表里，业务人员想问『这个月哪个套餐流失的客户最多』，马上要答案、不写 SQL」→ **Cortex Analyst**〔[Q101](题库.md#q101) ❌〕。Cortex Fine-tuning 是微调模型，不在考试大纲里。
+
+</details>
+
+---
+
+## S4 账号安全与数据治理（38～58 讲）
+
+> 覆盖大纲 2.1（RBAC、DAC、对象层级、系统角色、副角色、database role、network policy、认证）、2.2（masking、row access、column-level security、tag、加密密钥、alert、notification、data lineage）、2.3 的 ACCOUNT_USAGE。Resource monitor 在 S5 卡；Trust Center、Privacy policies、Logging and tracing 课程没讲，在最后的 D2 补充组（学习清单 S4 部分有短笔记）。出处里的 🧪S4 Qn = Udemy S4 小测试做错或没把握的题。整理版见 [S4_必背清单](S4_必背清单.md)。
+
+### 访问控制（2.1）
+
+**S4-01**　`2.1`　Snowflake 的访问控制是哪两种模型的组合？各是什么意思？有没有「超级用户」？
+
+<details><summary>答案</summary>
+
+- **RBAC**（Role-Based Access Control）：权限授给角色，角色授给用户
+- **DAC**（Discretionary Access Control）：每个对象有一个 owner，owner 可以把这个对象的访问权授给别人〔🧪S4 Q1 错/没把握〕
+- 没有超级用户：任何访问都要有对应的权限，默认拒绝
+- 对象层级（securable object hierarchy）：账号 → 数据库 → schema → 表、视图、stage 等
+
+**干扰项为什么错**：MAC（Mandatory Access Control）是存在的模型，但 Snowflake 不用；CAC、IAC 是编出来的名字。
+
+</details>
+
+**S4-02** 🔴　`2.1`　空表卡：系统角色（system-defined roles）各管什么
+
+| 角色 | 管什么 |
+|---|---|
+| ACCOUNTADMIN | ? |
+| SECURITYADMIN | ? |
+| USERADMIN | ? |
+| SYSADMIN | ? |
+| PUBLIC | ? |
+| ORGADMIN | ? |
+
+自定义角色（custom roles）应该授给哪个系统角色？
+
+<details><summary>答案</summary>
+
+| 角色 | 管什么 |
+|---|---|
+| ACCOUNTADMIN | 账号最高角色，包含 SYSADMIN 和 SECURITYADMIN；只授给少数人 |
+| SECURITYADMIN | 全局管授权，有 **MANAGE GRANTS**；继承 USERADMIN |
+| USERADMIN | 建用户和角色（CREATE USER、CREATE ROLE） |
+| SYSADMIN | 建仓库、数据库等对象，管理仓库〔[Q33](题库.md#q33)〕 |
+| PUBLIC | 自动授给每个用户和每个角色 |
+| ORGADMIN | 组织层面的操作 |
+
+- 自定义角色要授给 **SYSADMIN**，否则 SYSADMIN 管不到这些角色拥有的对象〔🧪S4 Q2 错/没把握〕
+
+</details>
+
+**S4-03** 🔴　`2.1`　`GRANT ROLE X TO ROLE Y` 之后，谁拥有谁的权限？`CURRENT_ROLE()` 和 `IS_ROLE_IN_SESSION()` 有什么不同？
+
+<details><summary>答案</summary>
+
+- **Y 是上层**，拥有 X 的全部权限；X 拿不到 Y 的权限。权限沿层级**从下往上**继承
+- `CURRENT_ROLE()`：只返回当前**主角色**的名字，不看继承
+- `IS_ROLE_IN_SESSION()`：看主角色、副角色和它们继承来的角色〔[Q35](题库.md#q35)〕
+
+**区分**：CURRENT_ROLE 问「你现在顶着哪个名字」；IS_ROLE_IN_SESSION 问「你手里有没有这个角色（包括继承来的）」。
+
+**例**：HR_MGR 授给了 DEVELOPER，主角色是 DEVELOPER。`CURRENT_ROLE() IN ('HR_MGR')` → 不成立；`IS_ROLE_IN_SESSION('HR_MGR')` → 成立〔[Q105](题库.md#q105)〕。
+
+</details>
+
+**S4-04** 🔴　`2.1`　主角色（primary role）和副角色（secondary roles）：一次会话各能有几个？建对象时看哪个？副角色解决什么问题？
+
+<details><summary>答案</summary>
+
+- 1 个主角色 + 多个副角色
+- **CREATE 对象只看主角色**，新对象的 owner 是主角色；其他操作，任何一个活动角色有权限就行
+- 解决：不用频繁切换角色，就能同时用多个角色的权限〔[Q28](题库.md#q28)〕
+- `USE SECONDARY ROLES ALL`：每条语句都重新计算，之后新授予的角色也自动生效
+
+**区分**：副角色是会话里**叠加**几个角色；把角色授给另一个角色是**改层级**。
+
+</details>
+
+**S4-05**　`2.1`　空表卡：谁能给对象授权
+
+| 角色 | 普通 schema | Managed access schema |
+|---|---|---|
+| Object owner | ? | ? |
+| Schema owner | ? | ? |
+| 有 MANAGE GRANTS 的角色 | ? | ? |
+| SYSADMIN | ? | ? |
+
+<details><summary>答案</summary>
+
+| 角色 | 普通 schema | Managed access schema |
+|---|---|---|
+| Object owner | **能** | 不能 |
+| Schema owner | 不能 | **能** |
+| 有 MANAGE GRANTS 的角色 | 能 | 能 |
+| SYSADMIN | 不能 | 不能 |
+
+- Managed access schema 把授权权限**收归 schema owner**：对象 owner 失去授权能力〔[Q30](题库.md#q30)〕
+- MANAGE GRANTS 能授权，但**不能建对象**（建对象还要 CREATE 权限）
+
+</details>
+
+**S4-06** 🔴　`2.1`　Future grants 授给谁？schema 级和 database 级同时存在，听哪个？`GRANT … ON ALL TABLES` 有什么不同？
+
+<details><summary>答案</summary>
+
+- 授给**需要访问的角色**，例如 `GRANT SELECT ON FUTURE TABLES IN SCHEMA s TO ROLE ETL_ROLE`〔[Q39](题库.md#q39)〕
+- 同时存在时 **schema 级优先**，database 级被忽略
+- `ON ALL TABLES` 只管**已有**的表；`ON FUTURE TABLES` 只管**以后新建**的表
+
+**例**：DEVELOPER_ROLE 每天新建表，ETL_ROLE 总读不了 → 在 schema 上给 ETL_ROLE 加 future grant，以后新建的表自动能读。
+
+</details>
+
+**S4-07**　`2.1`　Database role 和账号角色（account role）有什么不同？能不能在会话里直接用？
+
+<details><summary>答案</summary>
+
+- Database role 只在**一个数据库**里有效；账号角色全账号有效
+- Database role **不能直接在会话里激活**，要先授给账号角色
+- 账号角色不能授给 database role
+- 常用于 Secure Data Sharing：把 database role 授给 share，按角色分配共享对象
+
+</details>
+
+### 认证和网络（2.1）
+
+**S4-08** 🔴　`2.1`　空表卡：谁用什么方式认证
+
+| 谁 | 用什么 | 要点 |
+|---|---|---|
+| 真人，用密码登录 | ? | 第二因子有哪几种？ |
+| 真人，公司统一登录 | ? | 用什么协议？ |
+| 服务账号、脚本 | ? | 为什么不用 MFA？ |
+| 应用 | ? | 有哪两种？ |
+
+<details><summary>答案</summary>
+
+| 谁 | 用什么 | 要点 |
+|---|---|---|
+| 真人，用密码登录 | 密码 + **MFA** | 第二因子：**Passkey、Authenticator App（TOTP）、Duo**〔[Q32](题库.md#q32)〕；没有邮件验证码、安全问题 |
+| 真人，公司统一登录 | **SSO**（federated authentication） | **SAML 2.0**；外部 IdP 做认证，Snowflake 是服务提供方（SP） |
+| 服务账号、脚本 | **Key-pair** | 服务账号不能用 MFA，所以用 key-pair〔[Q108](题库.md#q108)〕 |
+| 应用 | **OAuth** | Snowflake OAuth（要浏览器）/ External OAuth（程序化客户端） |
+
+</details>
+
+**S4-09**　`2.1`　Key-pair authentication：RSA 最少多少位？为什么建议把私钥加密？怎么换密钥不中断连接？
+
+<details><summary>答案</summary>
+
+- 最少 **2048 位** RSA；公钥存在用户上
+- 私钥加密：私钥文件被人拿到，没有口令也不能直接冒用〔[Q106](题库.md#q106)〕；口令只保护本地私钥，不发给 Snowflake
+- 换密钥（rotation）：用户上有 `RSA_PUBLIC_KEY` 和 `RSA_PUBLIC_KEY_2` 两个槽位，先设空的那个，客户端换成新私钥后再清掉旧的〔[Q40](题库.md#q40)〕
+
+**区分**：这里的 rotation 是**用户自己**换公钥（两个槽位）；S4-18 的 rotation 是 **Snowflake** 每 30 天自动换加密密钥。
+
+</details>
+
+**S4-10**　`2.1`　Authentication policy 管什么？和 network policy 有什么不同？登录时几种策略按什么顺序检查？`DISABLE_MFA = TRUE` 之后要不要重新注册？
+
+<details><summary>答案</summary>
+
+- Authentication policy 管**怎么认证**：允许的认证方式、客户端类型、是否强制 MFA；可设在账号或用户上，**用户级覆盖账号级**
+- Network policy 管**从哪来**（来源 IP 等）
+- 检查顺序：**network policy → authentication policy → password policy → session policy**；network policy 拦下，后面都不执行
+- `DISABLE_MFA = TRUE`：Udemy 答「要重新注册」〔🧪S4 Q3 错/没把握〕。文档：被 authentication policy 强制 MFA 的用户，MFA 方法被清掉，要重新注册
+
+</details>
+
+**S4-11** 🔴　`2.1`　Network policy：allowed list 和 blocked list 都有同一个地址，听哪个？账号、用户、安全集成上都有 policy，听哪个？Network rule 是什么？支持哪种 IP？
+
+<details><summary>答案</summary>
+
+- **blocked 优先**
+- **越具体越优先：安全集成 > 用户 > 账号**；更具体的覆盖更宽的，不是合并
+- 管的是**入站**访问（Snowflake 服务和 internal stage）；默认谁都能连，激活后才生效
+- Network rule：把 IP、VPC endpoint 等网络标识分组，本身不表示允许或阻止，放进 policy 才生效。控制入站访问 → **network rules + network policies**〔[Q34](题库.md#q34)〕
+- IP：考试答 **IPv4**〔🧪S4 Q4 错/没把握〕。文档现在也支持 IPv6，但只能用 network rule，限制很多
+
+</details>
+
+### 数据治理（2.2）
+
+**S4-12**　`2.2`　空表卡：要藏什么 → 用什么
+
+| 要藏什么 | 用什么 |
+|---|---|
+| 某些**行** | ? |
+| 列里的**值**（查询时遮，存的数据不变） | ? |
+| 列里的值（加载前就由第三方换掉） | ? |
+| 视图的**定义** | ? |
+| 不藏，只做标记、找出敏感数据 | ? |
+| 带某个标签的列自动遮 | ? |
+
+<details><summary>答案</summary>
+
+| 要藏什么 | 用什么 |
+|---|---|
+| 某些**行** | **Row access policy**〔[Q27](题库.md#q27)〕 |
+| 列里的**值**（查询时遮，存的数据不变） | **Masking policy**（dynamic data masking）〔[Q31](题库.md#q31)〕 |
+| 列里的值（加载前就由第三方换掉） | **External tokenization** |
+| 视图的**定义** | **Secure view** |
+| 不藏，只做标记、找出敏感数据 | **Object tag**〔[Q23](题库.md#q23)〕 |
+| 带某个标签的列自动遮 | **Tag-based masking** |
+
+Masking policy、row access policy、tag-based masking 都要 **Enterprise 及以上**；设置 tag 本身各版本都能用。
+
+</details>
+
+**S4-13**　`2.2`　Masking policy 和 row access policy 放在同一张表上，先执行哪个？同一列能不能同时出现在两种策略里？Masking policy 和 external tokenization，哪个支持 Secure Data Sharing？
+
+<details><summary>答案</summary>
+
+- **先执行 row access policy**
+- 同一列不能同时出现在两种策略的参数里
+- **Masking policy 支持** Secure Data Sharing；external tokenization 不支持
+- Masking policy：默认对象 owner **不能**取消策略，也看不到被遮的值（职责分离）
+
+**区分**：Masking policy 遮的是**值**，行还在；row access policy 让整行**看不见**。
+
+</details>
+
+**S4-14**　`2.2`　ACCOUNTADMIN 查一个带下面 masking policy 的 email 列，看到什么？
+
+```
+CASE
+  WHEN CURRENT_ROLE() IN ('ADMIN') THEN VAL
+  WHEN CURRENT_ROLE() IN ('DEVELOPER') THEN 部分遮蔽
+  ELSE '**********'
+END
+```
+
+<details><summary>答案</summary>
+
+**完全遮蔽的值**。ACCOUNTADMIN 既不是 ADMIN 也不是 DEVELOPER，走 ELSE。**ACCOUNTADMIN 不会自动看到明文**〔🧪S4 Q10 错/没把握〕。
+
+**区分**：策略只认 CASE 里写的条件，不认「角色大小」。CURRENT_ROLE 只比较主角色的名字，不看继承（S4-03）。
+
+**例**：要让 ACCOUNTADMIN 也看到明文，就把它写进条件：`CURRENT_ROLE() IN ('ADMIN', 'ACCOUNTADMIN')`，或者改用 `IS_ROLE_IN_SESSION('ADMIN')`，前提是 ADMIN 在它的角色层级里。
+
+</details>
+
+**S4-15**　`2.2`　Row access policy 用谁的权限执行？用户需要映射表的权限吗？它能不能阻止 INSERT？
+
+<details><summary>答案</summary>
+
+- 用**策略 owner 的角色**执行，所以用户**不需要**映射表（mapping table）的权限
+- 策略表达式返回 BOOLEAN：TRUE 的行看得到
+- 作用于 SELECT，以及 UPDATE、DELETE、MERGE 选中的行；**不阻止 INSERT**〔[Q27](题库.md#q27)〕
+
+</details>
+
+**S4-16**　`2.2`　Secure view 藏起了什么？代价是什么？只有标准视图能设成 secure 吗？共享视图有什么要求？
+
+<details><summary>答案</summary>
+
+- 藏起**视图定义**，只有授权角色（如 owner 角色）能看到；优化器不会把用户的过滤条件提前，防止通过 UDF 等方式看到被过滤的数据
+- 代价：**性能可能更慢**
+- **标准视图和物化视图都可以设成 secure**〔🧪S4 Q6 错/没把握〕
+- Data Sharing 默认只支持 secure view；共享场景要用 `CURRENT_ACCOUNT` 判断，`CURRENT_ROLE` / `CURRENT_USER` 返回 NULL
+
+</details>
+
+**S4-17** 🔴　`2.2`　Tag 和 tag-based masking 有什么不同？一个对象最多几个 tag？表上的 tag 会怎样？直接绑在列上的 masking policy 和 tag 上的，听哪个？
+
+<details><summary>答案</summary>
+
+- **Tag**：键值对，给表、视图、列打标签，再查标签来**找出**敏感数据；本身不遮〔[Q23](题库.md#q23)〕
+- **Tag-based masking**：masking policy 绑在 tag 上，带这个 tag 且类型匹配的列**自动遮**
+- 一个对象最多 **50** 个 tag；表上的 tag 被所有列继承
+- **直接绑在列上的策略优先**
+- 「审计敏感数据随时间怎样被访问」题库答 Object tagging（社区意见分歧）〔[Q29](题库.md#q29) ⚠️〕
+
+**区分**：tag 管**元数据**（标记、找）；tag-based masking 管**数据**（真正遮）。题干说「识别、分配、查询」→ tag。
+
+</details>
+
+**S4-18** 🔴　`2.2`　加密密钥：分几层？多久自动 rotation？Rekeying 是什么、要什么版本？Tri-Secret Secure 是什么、要什么版本？
+
+<details><summary>答案</summary>
+
+- 分层密钥 4 层：根密钥 → 账号主密钥 → 表主密钥 → 文件密钥
+- **Rotation：30 天**〔🧪S4 Q5 错/没把握〕。新数据用新密钥加密，旧密钥（retired）只用来解密
+- **Periodic rekeying：1 年**。退役超过 1 年的密钥，用新密钥把数据重新加密，旧密钥销毁；**Enterprise 及以上**
+- **Tri-Secret Secure**：Snowflake 的密钥 + 客户在云 KMS 里管理的密钥，组成复合主密钥；客户撤销自己的密钥就能切断访问；**Business Critical**〔[Q24](题库.md#q24)〕
+
+**区分**：rotation 换**钥匙**，旧数据不动；rekeying 把**旧数据**用新钥匙重新锁一遍。题干有 "every 30 days"、"retired keys only used to decrypt" → rotation；有 "re-encrypt"、"older than one year" → rekeying。
+
+**例**：每个月换一把新锁，新文件放进新锁的箱子，旧钥匙还挂着开旧箱子（rotation）；每年把锁了一年以上的旧箱子换上新锁，旧钥匙扔掉（rekeying）。
+
+</details>
+
+### 监控（2.2、2.3）
+
+**S4-19**　`2.3`　空表卡：ACCOUNT_USAGE 和 Information Schema
+
+| | ACCOUNT_USAGE | Information Schema |
+|---|---|---|
+| 范围 | ? | ? |
+| 延迟 | ? | ? |
+| 历史保留 | ? | ? |
+| 已删除对象 | ? | ? |
+
+默认哪个系统角色能查 ACCOUNT_USAGE？
+
+<details><summary>答案</summary>
+
+| | ACCOUNT_USAGE | Information Schema |
+|---|---|---|
+| 范围 | 整个账号（在共享库 SNOWFLAKE 里） | 单个数据库（每个库自带） |
+| 延迟 | 有，多数约 2 小时，其余 45 分钟～3 小时 | 无 |
+| 历史保留 | **1 年（12 个月）**〔🧪S4 Q7 错/没把握〕 | 7 天～6 个月 |
+| 已删除对象 | **包含**〔🧪S4 Q9 错/没把握〕 | 不含 |
+
+- 默认 **ACCOUNTADMIN** 能查〔🧪S4 Q8 错/没把握〕；用 `GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE` 或 SNOWFLAKE 数据库角色（如 USAGE_VIEWER）下放给别的角色
+
+</details>
+
+**S4-20** 🔴　`2.2`　场景：要改一张表的结构，想先知道哪些用户和报表读过它的哪些列。查什么？为什么不用 SHOW GRANTS？Data Lineage 和它什么关系？
+
+<details><summary>答案</summary>
+
+- **ACCOUNT_USAGE.ACCESS_HISTORY**〔[Q22](题库.md#q22)〕：每条语句读了哪些对象和列、写了哪些对象；Enterprise 及以上；保留 1 年
+- 列级脉络（column lineage）也看它〔[Q25](题库.md#q25)〕
+- SHOW GRANTS 只列出**授权关系**（谁被授了什么权限），说明不了谁真的读过
+- **Data Lineage**：在 Snowsight 里用图看上下游和列级脉络（Enterprise 及以上）
+
+**区分**：`direct_objects_accessed` = SQL 里直接写的对象；`base_objects_accessed` = 底层真正的数据来源（比如查视图时，视图下面的表）。
+
+</details>
+
+**S4-21**　`2.2`　Alert 和 Notification 各做什么？Alert 建好后马上就跑吗？
+
+<details><summary>答案</summary>
+
+- **Alert**：schema 级对象 = 条件 + 满足时的动作 + 多久检查一次；可以用 serverless（不指定仓库）或指定仓库
+- 建好后**默认挂起**，要 `ALTER ALERT … RESUME` 才开始
+- **Notification**：只负责发消息（邮件、云厂商队列、Webhook）；邮件用 `SYSTEM$SEND_EMAIL`
+
+**区分**：alert 判断「要不要动作」；notification 只是「把消息送出去」，常被 alert 当动作用。
+
+</details>
+
+### D2 补充：课程没讲的考点（2.1、2.2）
+
+**S4-22**　`2.2`　Trust Center 是做什么的？哪个 scanner package 默认开启、关不掉？结果分哪两种？
+
+<details><summary>答案</summary>
+
+- 评估、监控、降低账号的**安全风险**；用 **scanner**（后台定期检查的进程）扫描账号
+- **Security Essentials**：默认开启、关不掉，不收费；CIS Benchmarks、Threat Intelligence 等默认关闭，开了按 serverless 收费
+- **Violation**：违规，配置改好之前一直在，附修复说明，按 low～critical 分级；**Detection**：一次性的事件
+- 看结果要 SNOWFLAKE.TRUST_CENTER_VIEWER，管 scanner 要 TRUST_CENTER_ADMIN
+
+</details>
+
+**S4-23**　`2.2`　Privacy policy（differential privacy）怎么保护数据？和 aggregation policy、projection policy 有什么不同？
+
+<details><summary>答案</summary>
+
+- **Privacy policy**：挂在表或视图上，用 **differential privacy** 在结果里加**噪声**，并用 **privacy budget** 限制累计的隐私损失，没法反推出某一个人
+- **Aggregation policy**：查询必须聚合，每组至少 N 条，太小的组并进 remainder 组
+- **Projection policy**：列不能出现在 SELECT 的结果里，但能在 WHERE 里用
+- 三种都要 **Enterprise 及以上**
+
+**区分**：privacy policy 改的是**结果的精确度**（加噪声）；aggregation policy 管**能不能看明细**（必须汇总）；projection policy 管**某一列能不能输出**。
+
+</details>
+
+**S4-24**　`2.1`　Logging and tracing：收集什么？存在哪？LOG_LEVEL 几处都设了听哪个？
+
+<details><summary>答案</summary>
+
+- 收集 UDF、存储过程等代码的 **log messages、trace events、metrics**
+- 存进 **event table**：默认 **SNOWFLAKE.TELEMETRY.EVENTS**；也能自己建，关联到账号或数据库
+- 级别参数：LOG_LEVEL、TRACE_LEVEL、METRIC_LEVEL；几处都设了，用**最详细（most verbose）**的那个
+- 费用：serverless
+
+</details>
+
+---
+
+## S5 虚拟仓库（59～69 讲）
+
+> 覆盖大纲 1.4（仓库类型、扩展策略、按场景配置、sizing / scaling / auto-suspend）、2.3（resource monitor、计算 credit）、4.1 的排队和按负载分仓库、4.2 的 QAS。Budget 的细节在 S2-31 的卡。出处里的 🧪S5 Qn = Udemy S5 小测试的错题。含官方样题 3。小测试 48–56 做完再翻这组。
+
+### 仓库基础（1.4、2.3）
+
+**S5-01**　`1.4`　虚拟仓库（virtual warehouse）是什么？节点由谁搭建、维护？
+
+<details><summary>答案</summary>
+
+- 一个或多个计算节点的**命名抽象**（named abstraction for one or more compute nodes），就是计算层
+- 节点由 **Snowflake 全托管**，用户不用搭建、维护〔🧪S5 Q1 ❌〕
+
+**干扰项为什么错**：「用户自己搭建和维护的节点集群」错在后半句；仓库不是存储层；把 schema 归在一起的是 database。
+
+</details>
+
+**S5-02**　`2.3`　仓库每大一档，credit 怎么变？按什么计费？每次启动最少按多久算？L 仓库跑 4 小时用多少 credit？
+
+<details><summary>答案</summary>
+
+- 每大一档，每小时 credit **翻倍**：XS 1、S 2、M 4、L 8、XL 16…
+- **按秒**计费，每次启动**最少 60 秒**
+- L 跑 4 小时：8 × 4 = **32 credit**
+- 多集群仓库的总 credit = 每个运行中集群的 credit 加起来
+
+</details>
+
+**S5-03**　`1.4`　空表卡：仓库属性
+
+| 属性 | 类型 / 默认 | 做什么 |
+|---|---|---|
+| AUTO_SUSPEND | ? | ? |
+| AUTO_RESUME | ? | ? |
+| INITIALLY_SUSPENDED | ? | ? |
+| STATEMENT_TIMEOUT_IN_SECONDS | ? | ? |
+
+<details><summary>答案</summary>
+
+| 属性 | 类型 / 默认 | 做什么 |
+|---|---|---|
+| AUTO_SUSPEND | **秒数**，默认 600 | 空闲多少秒后自动暂停；0 或 NULL = 永不暂停（不推荐） |
+| AUTO_RESUME | **BOOLEAN**，默认 TRUE | 提交查询时自动启动；FALSE 就要手动 RESUME〔🧪S5 Q4 ❌〕 |
+| INITIALLY_SUSPENDED | BOOLEAN，默认 FALSE | 建好后是不是直接处于暂停状态〔🧪S5 Q6 ❌〕 |
+| STATEMENT_TIMEOUT_IN_SECONDS | 默认 172800（2 天） | 一条语句最长跑多久，超时取消 |
+
+**区分**：三个名字都像「开关」：AUTO_SUSPEND 管**空闲后什么时候停**（数字）；AUTO_RESUME 管**来了查询要不要自己启动**（TRUE/FALSE）；INITIALLY_SUSPENDED 只管**刚建好那一刻**是开着还是停着。
+
+**例**：`CREATE WAREHOUSE wh … AUTO_SUSPEND = 300 AUTO_RESUME = TRUE INITIALLY_SUSPENDED = TRUE` → 建好后先停着，不花钱；第一条查询一来自动启动；之后空闲 5 分钟自动暂停。
+
+</details>
+
+**S5-04**　`1.4`　仓库正在跑查询时调整大小（resize），正在跑的查询会怎样？
+
+<details><summary>答案</summary>
+
+**不受影响**，照原来的资源跑完。新资源就绪后，用于排队中的和之后的查询〔🧪S5 Q7 ❌〕。
+
+**干扰项为什么错**：不会中止，不会中止后重跑，也不会挂起等新资源。
+
+</details>
+
+**S5-05**　`1.4`　AUTO_SUSPEND 设得太短有什么坏处？仓库暂停时，什么缓存会被清空？
+
+<details><summary>答案</summary>
+
+- 暂停会清空**仓库缓存**（warehouse cache，本地 SSD 上的数据），暂停后第一条查询变慢〔[Q82](题库.md#q82)〕
+- 太短：频繁重启，每次启动最少按 60 秒计费
+- 文档建议：BI 等查询多的仓库 ≥ 10 分钟，一般约 5 分钟，跑 task 的可以马上暂停；要配合查询间隔来设
+
+</details>
+
+### 扩展（1.4、4.1）
+
+**S5-06**　`1.4`　Scale up 和 scale out 各解决什么问题？场景：单条复杂查询慢 / 并发用户多、查询在排队，各用哪个？
+
+<details><summary>答案</summary>
+
+- **Scale up**（加大仓库）：解决**单条复杂查询慢**、spilling、大量数据加载
+- **Scale out**（多集群仓库，加集群）：解决**并发**，用户多、查询排队；要 **Enterprise 及以上**
+- 查询在排队（Queued）= 仓库过载〔[Q71](题库.md#q71)〕；排队时间看 QUERY_HISTORY 的 `QUEUED_OVERLOAD_TIME`〔[Q110](题库.md#q110)〕
+
+**区分**：大小（size）管**一条查询多快**；集群数管**同时能跑多少条**。加集群救不了 spilling，加大仓库救不了排队。
+
+</details>
+
+**S5-07**　`1.4`　多集群仓库：MIN_CLUSTER_COUNT 管什么？Maximized 和 Auto-scale 模式怎么区分？
+
+<details><summary>答案</summary>
+
+- `MIN_CLUSTER_COUNT` = **最少几个集群**（默认 1）；`MAX_CLUSTER_COUNT` = 最多几个〔🧪S5 Q9 ❌〕〔[Q83](题库.md#q83)〕
+- **Maximized**：MIN = MAX，所有集群一直开着
+- **Auto-scale**：MIN < MAX，按负载自动增减集群
+
+**干扰项为什么错**：MIN_CLUSTER_COUNT 管的是集群数，不是节点数，也不是「排队多少条才扩展」。
+
+</details>
+
+**S5-08**　`1.4`　空表卡：扩展策略（scaling policy，只在 Auto-scale 模式下生效）
+
+| | 什么时候加集群 | 什么时候关集群 | 适合 |
+|---|---|---|---|
+| Standard（默认） | ? | ? | ? |
+| Economy | ? | ? | ? |
+
+<details><summary>答案</summary>
+
+| | 什么时候加集群 | 什么时候关集群 | 适合 |
+|---|---|---|---|
+| Standard（默认） | **一出现排队**就加 | 负载降下来就逐个关 | 优先不排队、并发有高峰〔[Q79](题库.md#q79)〕 |
+| Economy | 预计新集群能**忙满 6 分钟**才加 | 剩下的活不够 6 分钟就关 | 省 credit，可以接受一些排队〔[Q68](题库.md#q68)〕 |
+
+</details>
+
+**S5-09**　`1.4`　🎯 官方样题 3：BI 仓库是多集群 Auto-scale。高峰时等几秒可以接受，但希望开的集群越少越好。选哪种扩展策略？其他选项为什么不对？
+
+<details><summary>答案</summary>
+
+**Economy**：只有预计新集群能忙满 6 分钟才加集群，所以开的集群少，代价是可能排几秒队。
+
+**干扰项为什么错**：
+- Standard「一排队就加集群」：事实对，但不满足「集群越少越好」
+- Standard「每条排队的查询都会变慢」：事实错，而且题目说了等几秒可以接受
+- Economy 配上「因为 MIN_CLUSTER_COUNT…」：功能对、理由错，MIN_CLUSTER_COUNT 和什么时候加集群无关
+
+</details>
+
+**S5-10**　`4.1`　场景：数据加载和 BI 报表用同一个仓库，互相拖慢。怎么办？
+
+<details><summary>答案</summary>
+
+**按负载拆成不同的仓库**：加载一个仓库，报表一个仓库〔[Q81](题库.md#q81)〕。性质相近（homogeneous）的查询放在同一个仓库。
+
+- 负载高、排队 → 再开仓库分流，或者给多集群仓库加集群
+- 负载不高但查询慢 → 加大仓库
+
+</details>
+
+### 仓库类型（1.4）
+
+**S5-11**　`1.4`　Snowpark-optimized 仓库和标准仓库比，多了什么？适合什么？Gen2 是什么？
+
+<details><summary>答案</summary>
+
+- Snowpark-optimized：**每个节点内存更大**（默认 MEMORY_16X，是标准仓库的 16 倍）〔🧪S5 Q5 ❌〕；适合 ML 训练等内存密集的 Snowpark 负载，或者要特定 CPU 架构（x86）的负载；创建和恢复比标准仓库慢
+- **Gen2**：标准仓库的升级版，硬件更快，DELETE / UPDATE / MERGE 和表扫描更快；可以用 ALTER WAREHOUSE 在 Gen1、Gen2 之间切换；只适用于标准仓库
+
+**干扰项为什么错**（🧪Q5）：不是更便宜（默认配置比同尺寸标准仓库贵）、不是 SQL 更快、也不是并发更高（并发靠多集群）。
+
+</details>
+
+### QAS（4.2）
+
+**S5-12**　`4.2`　Query Acceleration Service（QAS）适合什么样的查询？哪些情况帮不上？怎么开、怎么收费？
+
+<details><summary>答案</summary>
+
+- 把单条很耗资源的查询的一部分扫描、过滤，卸载到 **serverless** 算力上，减轻离群查询（outlier）的影响
+- 适合：**大扫描 + 选择性过滤或聚合**；大扫描 + 插入或复制大量新行（INSERT、COPY）〔[Q63](题库.md#q63)〕
+- 帮不上：分区太少、过滤选择性不够、GROUP BY 基数太高、LIMIT、SEQ / RANDOM 等非确定性函数
+- `ENABLE_QUERY_ACCELERATION = TRUE`；`QUERY_ACCELERATION_MAX_SCALE_FACTOR` 默认 8（0 = 不设上限）
+- **Enterprise 及以上**；按秒计 serverless credit，和仓库分开计费
+- 判断能不能用：`SYSTEM$ESTIMATE_QUERY_ACCELERATION`、`QUERY_ACCELERATION_ELIGIBLE` 视图
+
+**区分**：QAS 帮**一条**大扫描查询；多集群帮**很多条**并发查询；加大仓库帮整条查询（包括 join、spilling）。
+
+</details>
+
+### Resource monitor（2.3）
+
+**S5-13**　`2.3`　Resource monitor 能管什么、不能管什么？到了阈值能做哪三种动作？谁能建？
+
+<details><summary>答案</summary>
+
+- 只管**用户自建的仓库**；**不管 serverless**（Snowpipe、自动聚类、MV 维护、serverless task、SOS 等）
+- 动作：**Notify** / **Notify & Suspend**（等正在跑的查询跑完再挂起）/ **Notify & Suspend Immediately**（取消正在跑的查询并挂起）
+- 账号级最多一个；一个 monitor 可以管多个仓库，但一个仓库只能挂一个 monitor
+- 只有 **ACCOUNTADMIN** 能建（可以把 MONITOR / MODIFY 授给别的角色）
+- 按**实际用量**触发；周期可选每天、每周、每月、每年或不重置
+
+**区分**：Resource monitor 是**刹车**（只管仓库、按实际用量、能直接挂起）；Budget 是**预警**（含 serverless、能按 tag 归组、按月度预测提前通知）。题干有 Snowpipe、serverless、tag、forecast → Budget〔[Q38](题库.md#q38)〕。
+
+</details>
+
+---
+
+## S7 数据加载与卸载（79～94 讲）
+
+> 覆盖大纲 3.1（file formats、stages、COPY INTO、error handling）、3.2 的 Snowpipe 和 Snowpipe Streaming、3.3 的 storage integration、4.4 的半结构化数据。Directory tables 在 S8 卡；streams、tasks、dynamic tables 在 S2 后半；drivers、connectors 在 S2-29。含官方样题 4、5。
+
+### 加载方式（3.1、3.2）
+
+**S7-01**　`3.2`　空表卡：几种加载方式
+
+| 方式 | 数据单位 | 算力 | 多快能查到 |
+|---|---|---|---|
+| Bulk loading（COPY INTO） | ? | ? | ? |
+| Snowpipe | ? | ? | ? |
+| Snowpipe Streaming | ? | ? | ? |
+
+Kafka connector 用的是哪一种？
+
+<details><summary>答案</summary>
+
+| 方式 | 数据单位 | 算力 | 多快能查到 |
+|---|---|---|---|
+| Bulk loading（COPY INTO） | stage 里的**一批文件** | **自己的仓库** | 跑完就有（一次性 / 定时） |
+| Snowpipe | 文件，一到 stage 就加载 | **serverless** | 一般 **1 分钟内** |
+| Snowpipe Streaming | **行**（rows），不用先落成文件 | serverless | 最快约 **5 秒** |
+
+- Kafka connector 用 **Snowpipe Streaming**
+
+**区分**：先看数据是**文件**还是**行**。文件 → COPY 或 Snowpipe（再看是定时还是一到就装）；行、要低延迟 → Snowpipe Streaming〔[Q42](题库.md#q42)〕。
+
+</details>
+
+**S7-02**　`3.2`　空表卡：Snowpipe 和批量 COPY
+
+| | Snowpipe | 批量 COPY |
+|---|---|---|
+| 适合 | ? | ? |
+| 加载记录保留 | ? | ? |
+| ON_ERROR 默认 | ? | ? |
+| 花费 | ? | ? |
+
+<details><summary>答案</summary>
+
+| | Snowpipe | 批量 COPY |
+|---|---|---|
+| 适合 | 持续加载**大量小文件** | 一次性 / 定时的大批量 |
+| 加载记录保留 | pipe 上 **14 天** | 表上 **64 天** |
+| ON_ERROR 默认 | **SKIP_FILE** | **ABORT_STATEMENT** |
+| 花费 | serverless，按加载的数据量收 credit；Resource monitor 管不了，用 Budget | 仓库运行时间 |
+
+</details>
+
+### Stage（3.1、3.3）
+
+**S7-03**　`3.1`　空表卡：三种 internal stage
+
+| | 写法 | 能授权给角色吗 | 能设 file format 吗 | 适合 |
+|---|---|---|---|---|
+| User stage | ? | ? | ? | ? |
+| Table stage | ? | ? | ? | ? |
+| Named stage | ? | ? | ? | ? |
+
+<details><summary>答案</summary>
+
+| | 写法 | 能授权给角色吗 | 能设 file format 吗 | 适合 |
+|---|---|---|---|---|
+| User stage | `@~` | 不能 | 不能 | 文件只给**一个用户**用 |
+| Table stage | `@%表名` | 不能 | 不能 | 文件只进**一张表**，但多人要用 |
+| Named stage | `@名字` | **能** | 能 | 定期加载、多用户 / 多张表（最灵活） |
+
+- User stage、table stage 自动就有，不能改、不能删；named stage 是 schema 里的数据库对象
+
+</details>
+
+**S7-04**　`3.1`　PUT 和 GET 各往哪个方向传？能不能用在 external stage 上？能不能在 Snowsight Worksheets 里跑？
+
+<details><summary>答案</summary>
+
+- **PUT**：本地文件 → **internal** stage；默认自动 gzip 压缩，上传时自动加密
+- **GET**：internal stage → 本地；下载时自动解密
+- 都**不能**用在 external stage 上（external stage 用云厂商自己的工具）
+- 都**不能**在 Snowsight Worksheets 里跑，要用 Snowflake CLI 或驱动
+- LIST（列文件）、REMOVE（删文件）internal、external stage 都能用
+
+</details>
+
+**S7-05**　`3.3`　External stage 不想在定义里写云的密钥，用什么？Internal stage 的服务端加密有哪两种，选错了能改吗？
+
+<details><summary>答案</summary>
+
+- **Storage integration**：认证信息存在 integration 里，stage 不用写云的密钥或 token；公开的 bucket 不需要认证
+- External stage 指向 S3、GCS、Azure，不管账号在哪个云都能用；归档存储（如 Glacier）里的文件读不了
+- Internal stage 加密（server-side encryption）：
+  - **SNOWFLAKE_FULL**（默认）：客户端 + 服务端加密
+  - **SNOWFLAKE_SSE**：只有服务端加密；要用 pre-signed URL 访问文件时选它
+  - **建好以后不能改**
+
+</details>
+
+### COPY INTO（3.1）
+
+**S7-06**　`3.1`　Stage 里只想加载其中几个文件，有哪三种挑法？哪个最快、哪个最慢？FILES 最多写几个？
+
+<details><summary>答案</summary>
+
+- **FILES** `= ('a.csv', 'b.csv')`：直接写文件名，一般**最快**〔[Q48](题库.md#q48)〕；最多 **1,000** 个
+- 路径前缀 `FROM @stg/2024/`：只加载这个路径下的文件
+- **PATTERN** `= '.*2024.*[.]csv'`：正则，匹配**整个路径**，一般**最慢**〔[Q43](题库.md#q43)〕；文档建议不要用它过滤大量文件
+
+</details>
+
+**S7-07**　`3.1`　每天跑同一条 COPY，以前加载过的文件会怎样？靠什么？想把加载过的文件再装一次，有哪几种办法？
+
+<details><summary>答案</summary>
+
+- **跳过**，只加载新文件〔[Q47](题库.md#q47)〕
+- 靠表的 **load metadata**：表记住加载过哪些文件，保留 **64 天**
+- 再装一次的办法：
+  - `FORCE = TRUE`：不管加载过没有都装（会重复）
+  - **TRUNCATE TABLE**：连 load metadata 一起删掉，之后同一批文件能再装
+  - 修改文件后重新放进 stage
+- `LOAD_UNCERTAIN_FILES = TRUE`：元数据过期（超过 64 天）、状态不确定的文件也装（默认跳过）
+
+**区分**：TRUNCATE 删 load metadata；**DELETE 不删**，文件不改就装不回去。两者删掉的行都还在 Time Travel 里；TRUNCATE 保留表本身、权限和约束。
+
+**例**：第一次加载发现装错了，想重做 → `TRUNCATE TABLE` 再跑同一条 COPY。只用 DELETE 的话，COPY 会把这些文件全跳过。
+
+</details>
+
+**S7-08**　`3.1`　🎯 官方样题 4：每晚要把 staging 表的行全部删掉，DELETE 要跑好几分钟，而且越来越慢。表的 retention = 0，不需要 Time Travel。怎么改最省时间？其他三个选项为什么不行？
+
+<details><summary>答案</summary>
+
+**换成 TRUNCATE TABLE**。
+
+**干扰项为什么错**：
+- DROP + CREATE 重建表：表上的权限、约束都要重建
+- 加 clustering key：帮不了「删全表」
+- 分批 DELETE：还是 DELETE，一样慢
+
+「retention = 0、不需要 Time Travel」是在打消顾虑，不是陷阱。
+
+</details>
+
+**S7-09**　`3.1`　🎯 官方样题 5：现有的 COPY 跑完后，已加载的文件一直堆在 stage 里。只能加**一个**选项，不能改错误处理，也不能重复加载。加什么？其他三个选项为什么不行？
+
+<details><summary>答案</summary>
+
+**PURGE = TRUE**：加载成功后删掉 stage 里的文件。
+
+**干扰项为什么错**：
+- AUTO_INGEST：是 **pipe** 的参数，不是 COPY 的选项
+- ON_ERROR：会改错误处理
+- FORCE：会把加载过的文件再装一次（重复）
+
+</details>
+
+**S7-10**　`3.1`　空表卡：错误处理（error handling）
+
+| | 什么时候用 | 做什么 |
+|---|---|---|
+| ON_ERROR | ? | ? |
+| VALIDATION_MODE | ? | ? |
+| VALIDATE 函数 | ? | ? |
+
+<details><summary>答案</summary>
+
+| | 什么时候用 | 做什么 |
+|---|---|---|
+| ON_ERROR | 加载**时** | 遇到错误怎么办：**ABORT_STATEMENT**（批量 COPY 默认，整条停下）/ CONTINUE（跳过出错的行）/ **SKIP_FILE**（跳过整个文件，Snowpipe 默认）/ SKIP_FILE_n、'SKIP_FILE_n%'（错到 n 行或 n% 才跳过文件） |
+| VALIDATION_MODE | 加载**前** | 只检查、**不加载**：返回前 n 行或返回错误；COPY 里有转换时不能用 |
+| VALIDATE 函数 | 加载**后** | 返回某次 COPY（query ID 或 `_last`）的**所有错误**〔[Q41](题库.md#q41)〕 |
+
+**干扰项为什么错**（Q41）：COPY_HISTORY 是文件级的加载记录，不列每个错误；LIST 列 stage 里的文件；RESULT_SCAN 读以前查询的结果。
+
+</details>
+
+**S7-11**　`3.1`　COPY 加载时，在 SELECT 里能做哪些转换？哪些不行？
+
+<details><summary>答案</summary>
+
+- **能**：列重排、省略列、类型转换（CAST）、用标量函数、截断字符串
+- **不能**：WHERE 过滤、FLATTEN、JOIN、GROUP BY
+- 加载后要再加工 → Dynamic Table，或 Stream + Task
+
+</details>
+
+**S7-12**　`3.1`　加载文件多大合适？一个 100 GB 的大文件加载很慢，加大仓库有没有用？
+
+<details><summary>答案</summary>
+
+- 建议每个文件 **100～250 MB（压缩后）**
+- 大文件要**拆成小文件**〔[Q45](题库.md#q45)〕。并行加载的数量不会超过文件数，单个大文件没法并行，所以**加大仓库没用**
+- Snowpipe 的建议一样：100～250 MB，或大约每分钟一个文件
+
+</details>
+
+### File format（3.1）
+
+**S7-13**　`3.1`　File format 有哪几种 TYPE，默认是什么？可以写在哪几个地方，冲突时听谁的？经常加载或卸载同一种格式，怎么做？
+
+<details><summary>答案</summary>
+
+- TYPE：**CSV**（默认）、JSON、AVRO、ORC、PARQUET、XML；加载和卸载都用它
+- 可以写在 COPY 语句、named stage、表定义里
+- 优先级：**COPY 语句 > stage > 表**；不叠加，只用优先级最高那处的设置
+- 经常用同一种格式 → 建成 **named file format** 对象反复用〔[Q59](题库.md#q59)〕
+
+</details>
+
+**S7-14**　`3.1`　CSV 里有个字符串（比如 `NA`）想在加载时当成 SQL NULL，用哪个选项？SKIP_HEADER 和 PARSE_HEADER 有什么不同？
+
+<details><summary>答案</summary>
+
+- **NULL_IF**〔[Q53](题库.md#q53)〕：加载时把指定字符串转成 SQL NULL（默认 `\N`）；卸载时反过来，把 NULL 写成这个字符串
+- **SKIP_HEADER**：跳过开头几行（默认 0）
+- **PARSE_HEADER**：把第一行当成列名，配合 INFER_SCHEMA 用
+- 另外：EMPTY_FIELD_AS_NULL（空字段当 NULL，默认 TRUE）、ERROR_ON_COLUMN_COUNT_MISMATCH（列数对不上就报错，默认 TRUE）
+
+</details>
+
+### Snowpipe 和 Snowpipe Streaming（3.2）
+
+**S7-15**　`3.2`　场景：文件一放进 external stage 就要自动加载。用什么？Snowpipe 有哪两种触发方式？暂停超过 14 天会怎样？
+
+<details><summary>答案</summary>
+
+- **Snowpipe，auto-ingest**〔[Q54](题库.md#q54)〕。Pipe = 装着一条 COPY INTO 的 schema 对象
+- 触发：**auto-ingest**（云存储的事件通知，如 S3 的 SQS；用于 external stage）/ **REST API**（internal stage 用这个）
+- 暂停：`PIPE_EXECUTION_PAUSED = TRUE`；暂停超过 14 天变 **stale**，要用 `SYSTEM$PIPE_FORCE_RESUME` 恢复
+- 补加载：`ALTER PIPE … REFRESH`，只补 **7 天**内放进 stage 的文件
+- 不保证加载顺序
+
+**干扰项为什么错**（Q54）：Task 定时跑 COPY，不是「一到就装」；Kafka connector 读的是 Kafka；External table 根本不加载数据。
+
+</details>
+
+**S7-16**　`3.2`　Snowpipe Streaming 的数据怎么流到表里？断了重连怎么做到不丢也不重复？有没有顺序？
+
+<details><summary>答案</summary>
+
+- 流向：**client application** →（**channel**）→ **pipe** → **table**；数据是**行**，不用先在 stage 里落成文件
+- 客户端：Java SDK、Python SDK、Kafka connector、REST API
+- **offset token**：记在 channel 上，表示提交到了哪里；重连后从下一条接着写 → **exactly-once**
+- 同一个 channel 内按提交顺序写入；跨 channel 不保证
+- 最快约 **5 秒**能查到；channel 闲置 **30 天**被自动删除
+
+**区分**：Snowpipe = **文件**到了就装，分钟级，不保证顺序；Snowpipe Streaming = **行**直接写，秒级，channel 内有序。Streams 是记录表的变化（CDC），不负责加载〔[Q42](题库.md#q42)〕。
+
+</details>
+
+### 卸载（3.1）
+
+**S7-17**　`3.1`　加载和卸载各走哪条路？卸载能写成哪几种格式？卸载在 Query History 里显示成什么？
+
+<details><summary>答案</summary>
+
+- 加载：本地文件 →（**PUT**）→ stage →（**COPY INTO &lt;table&gt;**）→ 表
+- 卸载：表 →（**COPY INTO &lt;location&gt;**）→ stage →（**GET**）→ 本地文件
+- 看 INTO 后面：INTO 表 = 进来；INTO stage / 外部位置 = 出去
+- 卸载格式只有 **CSV、JSON、Parquet**；JSON 只能从 VARIANT 列卸载；数据来源可以是任意 SELECT（包括 JOIN）
+- 卸载要用运行中的仓库
+- Query History 里显示的是 SQL 原文 **COPY**（COPY INTO …）〔[Q52](题库.md#q52)〕
+
+</details>
+
+**S7-18**　`3.1`　空表卡：卸载选项
+
+| 选项 | 默认 | 设成 TRUE / 改了会怎样 |
+|---|---|---|
+| SINGLE | ? | ? |
+| MAX_FILE_SIZE | ? | ? |
+| HEADER | ? | ? |
+| OVERWRITE | ? | ? |
+| INCLUDE_QUERY_ID | ? | ? |
+
+卸载 Parquet 时想指定列的类型，怎么做？
+
+<details><summary>答案</summary>
+
+| 选项 | 默认 | 设成 TRUE / 改了会怎样 |
+|---|---|---|
+| SINGLE | FALSE（并行写成多个文件） | 写成**一个文件**〔[Q51](题库.md#q51)〕，可能更慢 |
+| MAX_FILE_SIZE | **16 MB** | 每个文件的大小上限，最大 **5 GB**；SINGLE = TRUE 时一般要调大 |
+| HEADER | FALSE | 文件里带**列名**〔[Q49](题库.md#q49)〕 |
+| OVERWRITE | FALSE | 覆盖**同名文件**；名字不同的旧文件不会删 |
+| INCLUDE_QUERY_ID | FALSE | 文件名里加 query ID，不会重名；不能和 OVERWRITE = TRUE、SINGLE = TRUE 一起用 |
+
+- Parquet 列类型：在 COPY 的 SELECT 里用 **CAST / `::`**〔[Q57](题库.md#q57)〕
+
+**干扰项为什么错**：PARSE_HEADER、SKIP_HEADER 是**加载** CSV 的选项（Q49）；BINARY_AS_TEXT 是**加载** Parquet 的选项（Q57）。
+
+</details>
+
+**S7-19**　`3.1`　`INSERT OVERWRITE` 和 COPY 卸载的 `OVERWRITE = TRUE` 各覆盖什么？
+
+<details><summary>答案</summary>
+
+- **INSERT OVERWRITE**：作用在**表**上，先 **truncate（截断）整张表**，再插入新值；表上的权限保留〔🧪S7 Q5 ❌ 错选「覆盖表的最新版本」〕
+- **COPY INTO &lt;location&gt; 的 OVERWRITE = TRUE**：作用在 **stage 里的文件**上，覆盖同名文件
+
+**区分**：INSERT OVERWRITE 换掉的是**表里的全部行**，和 Time Travel 的「版本」无关；COPY 的 OVERWRITE 换掉的是**文件**。
+
+**例**：每天用 `INSERT OVERWRITE INTO daily_report SELECT …` 刷新报表表 → 昨天的行全部清掉，只剩今天的结果，表的授权不用重做。
+
+</details>
+
+### 半结构化数据（4.4）
+
+**S7-20**　`4.4`　VARIANT、OBJECT、ARRAY 各是什么？一个 VARIANT 值最大多少？半结构化文件默认怎么加载？
+
+<details><summary>答案</summary>
+
+- **VARIANT**：能装任何类型的值（包括 OBJECT、ARRAY）；一个值最大 **128 MB**（2025-06 起；老题可能写 16 MB）
+- **OBJECT**：键值对，像 JSON 的对象；键是字符串
+- **ARRAY**：0 个或多个元素，像 JSON 的数组；下标从 **0** 开始
+- 支持的格式：JSON、Avro、ORC、Parquet、XML；默认每个顶层对象一行，整个对象进**一个 VARIANT 列**
+
+</details>
+
+**S7-21**　`4.4`　JSON 外层是一个大数组，想让每个元素各占一行，用什么选项？哪三种值放在 VARIANT 里查询更慢、最好拆成单独的列？
+
+<details><summary>答案</summary>
+
+- **STRIP_OUTER_ARRAY = TRUE**
+- 另外：STRIP_NULL_VALUES（去掉值为 null 的元素）、MATCH_BY_COLUMN_NAME（按字段名装进对应的列）、INFER_SCHEMA + USING TEMPLATE（自动检测列定义建表，**不支持 XML**）
+- 最好拆成单独列的三种：**用字符串存的日期和时间戳**（dates and timestamps as strings）、**字符串里的数字**（numbers within strings）、**数组**（arrays）〔[Q74](题库.md#q74) ⚠️ 题库答案和文档不一致，按文档记这三种〕
+- 原因：Snowflake 会把 VARIANT 里常见的元素抽成列存，像普通列一样剪枝；这几种抽不好，查询要扫更多数据
+
+</details>
+
+**S7-22**　`4.4`　VARIANT 列 `v` 存着 `{"name": "Tom", "address": {"city": "Tokyo"}, "tags": ["vip", "new"]}`。怎么取 city 和第一个 tag？结果带不带双引号？键名区分大小写吗？怎么把 tags 展开成两行？
+
+<details><summary>答案</summary>
+
+- `v:address.city` 或 `v:address['city']` → "Tokyo"；`v:tags[0]` → "vip"
+- 取出来是 VARIANT，字符串**带双引号**；`v:name::VARCHAR` → Tom（不带）
+- **列名不区分大小写，键名区分大小写**
+- **GET_PATH**(v, 'address.city') 和 `:` 写法一样，`:` 是它的简写〔[Q75](题库.md#q75)〕
+- 展开：`SELECT f.value FROM t, LATERAL FLATTEN(input => v:tags) f` → 两行
+
+**干扰项为什么错**（Q75）：OBJECT_KEYS 返回所有键名的数组；OBJECT_PICK 挑出几个键值对组成新对象；XMLGET 取 XML 元素。
+
+</details>
+
+**S7-23**　`4.4`　空表卡：半结构化函数
+
+| 想做什么 | 用哪个函数 |
+|---|---|
+| 字符串 → VARIANT | ? |
+| 用键值对构造一个对象 | ? |
+| 多行聚合成一个数组 | ? |
+| 把数组 / 对象展开成多行 | ? |
+| 看一个值是什么类型 | ? |
+
+<details><summary>答案</summary>
+
+| 想做什么 | 用哪个函数 |
+|---|---|
+| 字符串 → VARIANT | **PARSE_JSON** |
+| 用键值对构造一个对象 | **OBJECT_CONSTRUCT**〔[Q78](题库.md#q78)〕 |
+| 多行聚合成一个数组 | **ARRAY_AGG** |
+| 把数组 / 对象展开成多行 | **FLATTEN**（常和 LATERAL 一起用） |
+| 看一个值是什么类型 | **TYPEOF** |
+
+- OBJECT_CONSTRUCT：键或值是 SQL NULL 的那一对会被省略；`OBJECT_CONSTRUCT(*)` 把整行变成一个对象
+
+**干扰项为什么错**（Q78）：TO_OBJECT 只接受一个参数；OBJECT_INSERT 是往已有对象里加键。
+
+</details>
+
+---
+
+## S8 数据转换（95～101 讲）
+
+> 覆盖大纲 4.4（structured / unstructured 数据、聚合函数、窗口函数、用 SQL 优化查询：估算函数、抽样）和 3.1 的 directory tables。半结构化数据在 S7 卡。
+
+### 函数（4.4）
+
+**S8-01**　`4.4`　空表卡：函数按输入输出分类
+
+| 类别 | 输入 → 输出 | 例子 |
+|---|---|---|
+| Scalar | ? | ? |
+| Aggregate | ? | ? |
+| Window | ? | ? |
+| Table | ? | ? |
+| System | ? | ? |
+
+<details><summary>答案</summary>
+
+| 类别 | 输入 → 输出 | 例子 |
+|---|---|---|
+| Scalar | 一行 → 一个值 | UPPER、TO_DATE |
+| Aggregate | 多行 → 一行 | SUM、COUNT、APPROX_COUNT_DISTINCT |
+| Window | 每行看它所在的窗口 → **每行一个结果** | ROW_NUMBER、RANK、LAG、SUM() OVER |
+| Table | 返回一组行，在 FROM 里用 **TABLE(…)** 包起来 | FLATTEN、VALIDATE、INFER_SCHEMA |
+| System | 控制或查信息，多数以 **SYSTEM$** 开头 | SYSTEM$CANCEL_QUERY、SYSTEM$CLUSTERING_DEPTH |
+
+</details>
+
+**S8-02**　`4.4`　窗口函数（window function）和 GROUP BY 有什么不同？OVER 里有哪三部分？想按窗口函数的结果过滤，用什么？
+
+<details><summary>答案</summary>
+
+- GROUP BY 把多行**合并**成一行；窗口函数**不合并行**，每一行都有结果（排名、累计、移动平均）
+- OVER：**PARTITION BY**（分组）、**ORDER BY**（窗口内排序）、**window frame**（行的范围：从分区开头到当前行的 cumulative，或前后固定几行的 sliding）；三部分都可以不写
+- 按窗口函数的结果过滤 → **QUALIFY**（就像 HAVING 之于 GROUP BY）
+- 大多数聚合函数加上 OVER 就能当窗口函数用
+
+</details>
+
+**S8-03**　`4.4`　分数 130、120、110、110、100，用 RANK、DENSE_RANK、ROW_NUMBER 排名，结果各是什么？
+
+<details><summary>答案</summary>
+
+- **RANK**：1、2、3、3、**5**（并列后跳号）
+- **DENSE_RANK**：1、2、3、3、**4**（不跳号）
+- **ROW_NUMBER**：1、2、3、4、5（不并列）
+
+</details>
+
+**S8-04**　`4.4`　字符串列里有些值不是合法日期，想转成 DATE，转不了的返回 NULL、不报错。用什么？为什么 TO_DATE、`::DATE` 不行？
+
+<details><summary>答案</summary>
+
+- **TRY_TO_DATE**〔[Q77](题库.md#q77)〕；TRY_ 系列（TRY_CAST、TRY_TO_NUMBER…）转不了返回 **NULL**
+- TRY_ 函数只接受**字符串**输入
+- CAST、`::`、TO_DATE、DATE() 转不了都**报错**
+
+</details>
+
+### 估算和抽样（4.4）
+
+**S8-05**　`4.4`　空表卡：估算函数（大数据上更快、更省内存，有一点误差）
+
+| 估算什么 | 函数 | 算法 |
+|---|---|---|
+| 不同值的个数 | ? | ? |
+| 两个集合有多相似 | ? | ? |
+| 出现次数最多的前 k 个值 | ? | ? |
+| 百分位数、中位数 | ? | ? |
+
+<details><summary>答案</summary>
+
+| 估算什么 | 函数 | 算法 |
+|---|---|---|
+| 不同值的个数 | **APPROX_COUNT_DISTINCT**（= HLL） | **HyperLogLog** |
+| 两个集合有多相似 | **MINHASH** + **APPROXIMATE_SIMILARITY** | **MinHash**（估算 Jaccard 指数） |
+| 出现次数最多的前 k 个值 | **APPROX_TOP_K** | Space-Saving |
+| 百分位数、中位数 | **APPROX_PERCENTILE** | t-Digest |
+
+- 都是聚合函数
+- 增量计算：`_ACCUMULATE` 存中间状态 → `_COMBINE` 合并 → `_ESTIMATE` 算结果。例：每天存一份状态，月底合起来算整月的去重数
+
+</details>
+
+**S8-06**　`4.4`　SAMPLE 的两种方法 BERNOULLI 和 SYSTEM 有什么不同？想每次抽到同样的样本用什么？想固定抽 N 行呢？
+
+<details><summary>答案</summary>
+
+- **BERNOULLI**（= ROW，**默认**）：每一**行**按 p% 的概率入选
+- **SYSTEM**（= BLOCK）：每一**块**（通常是一个微分区）按 p% 的概率入选，通常**更快**，小表上可能有偏差
+- 每次同样的样本 → **SEED**（= REPEATABLE），**只能用于 SYSTEM / BLOCK**
+- 固定 N 行 → `N ROWS`（最多 1,000,000），**只能用 BERNOULLI / ROW**
+- 按比例抽，行数只是接近 p%，不是正好；SAMPLE 和 TABLESAMPLE 是同义词
+
+**区分**：SEED 跟 SYSTEM 走，N ROWS 跟 BERNOULLI 走，两者不能放在一起。
+
+</details>
+
+### 结构化和非结构化数据（4.4、3.1）
+
+**S8-07**　`4.4`　Structured、semi-structured、unstructured 三类数据各是什么？在 Snowflake 里各怎么存、怎么用？
+
+<details><summary>答案</summary>
+
+- **Structured**：固定的行和列，每列有数据类型 → 普通表，用标准 SQL 查
+- **Semi-structured**：自带结构但不固定（JSON、Avro、Parquet、ORC、XML）→ VARIANT / OBJECT / ARRAY 列，用 `:` 路径和 FLATTEN 查（S7 卡）
+- **Unstructured**：没有固定结构（图片、PDF、音频、视频）→ 文件放在 stage，用 URL、directory table、UDF 处理
+- 别混：**Structured types**（ARRAY(NUMBER) 这种声明了元素类型的列）是另一个功能；取不存在的键，structured type 报错，半结构化返回 NULL
+
+</details>
+
+**S8-08**　`4.4`　空表卡：访问 stage 里文件的三种 URL
+
+| | Scoped URL | File URL | Pre-signed URL |
+|---|---|---|---|
+| 函数 | ? | ? | ? |
+| 有效期 | ? | ? | ? |
+| 谁能用 | ? | ? | ? |
+| 用途 | ? | ? | ? |
+
+<details><summary>答案</summary>
+
+| | Scoped URL | File URL | Pre-signed URL |
+|---|---|---|---|
+| 函数 | BUILD_SCOPED_FILE_URL | BUILD_STAGE_FILE_URL | GET_PRESIGNED_URL |
+| 有效期 | **24 小时** | **永久** | 自己设（默认 1 小时，最长 7 天） |
+| 谁能用 | **只有生成它的用户** | 对 stage 有权限的角色 | **拿到链接的任何人，不用登录** |
+| 用途 | 临时给人看；通过 secure view 共享 | 自建应用要永久链接 | BI 工具、报表 |
+
+- 通过 share 的 secure view 共享文件：用 scoped URL（或 pre-signed），**不能用 file URL**
+- 内部 stage 的文件要用 URL 访问，建 stage 时选 **SNOWFLAKE_SSE** 加密
+
+</details>
+
+**S8-09**　`3.1`　Directory table 是什么？怎么开、怎么刷新？能用来做什么？
+
+<details><summary>答案</summary>
+
+- 叠在 stage 上的隐式对象，记录 stage 里的**文件清单**（相对路径、大小、最后修改时间、MD5、FILE_URL 等）；不是单独的数据库对象，**没有自己的权限**
+- 内部、外部 stage 都支持；`DIRECTORY = (ENABLE = TRUE)` 开启；用 `DIRECTORY(@stage)` 查
+- 刷新：手动 `ALTER STAGE … REFRESH`；外部 stage 可以 AUTO_REFRESH（靠云的事件通知）
+- 用途：查 stage 里有哪些文件〔[Q50](题库.md#q50)〕；和表 join，做非结构化数据的 view〔[Q58](题库.md#q58)〕
+- 新文件一到就自动处理：在 stage 上建 **stream**（记录 directory table 的变化）+ **task**
+
+**干扰项为什么错**：Information Schema 里没有 stage 的文件清单（Q50）；查外部的结构化数据是 external table（Q58）。
+
+</details>
+
+**S8-10**　`4.4`　非结构化数据（图片、PDF、音频）放在哪、怎么处理？用 REST API 下载 stage 里的文件，调哪个接口、带什么 URL？
+
+<details><summary>答案</summary>
+
+- 放在内部或外部 stage；用 URL 访问；用 directory table 管文件清单
+- 处理：Java / Python / Scala 的 UDF、UDTF、存储过程（SnowflakeFile 类读文件）；AI 函数，如 AI_PARSE_DOCUMENT（S3 卡）
+- 下载：**GET /api/files/**，请求里带 **scoped URL 或 file URL**（pre-signed URL 直接打开就能下载，不用这个 API）
+- 把文件位置传给 UDF 时，文档建议总是用 scoped URL
+
+</details>
+
+---
+
+## S9 存储、数据保护与共享（102～116 讲）
+
+> 覆盖大纲 5.1（Time Travel、Fail-safe、cloning、replication and failover）、5.2（provider / consumer / reader account、direct share、resharing、data clean rooms）、5.3（Marketplace、listings、Native Apps）、2.2 的 replication and failover、2.3 的存储用量视图。微分区的细节在 S2、S6 卡。含官方样题 2 的克隆部分（stream 那张在 S2-37）。
+
+### Time Travel 和 Fail-safe（5.1）
+
+**S9-01**　`5.1`　空表卡：Time Travel 保留期（DATA_RETENTION_TIME_IN_DAYS）
+
+| | Standard | Enterprise 及以上 |
+|---|---|---|
+| Permanent 表 | ? | ? |
+| Transient / Temporary 表 | ? | ? |
+
+默认几天？设成 0 是什么意思？
+
+<details><summary>答案</summary>
+
+| | Standard | Enterprise 及以上 |
+|---|---|---|
+| Permanent 表 | 0 或 1 天 | **0～90 天**〔[Q4](题库.md#q4)〕 |
+| Transient / Temporary 表 | 0 或 1 天 | 0 或 1 天 |
+
+- 默认 **1 天**；设成 0 = 关掉 Time Travel
+- 账号、数据库、schema、表上都能设；新建的对象**继承最近的上层**〔[Q16](题库.md#q16)〕
+- 账号级的 MIN_DATA_RETENTION_TIME_IN_DAYS 设下限，实际保留期取两者中大的
+
+**例**：表没设，schema 设了 5 天、数据库设了 10 天 → 新表是 **5 天**（最近的上层是 schema）。
+
+</details>
+
+**S9-02**　`5.1`　Time Travel 能做什么？AT / BEFORE 有哪三种参数？UNDROP 能恢复哪些对象、不能恢复哪些？
+
+<details><summary>答案</summary>
+
+- 用途：恢复误删的对象；拷贝过去某个时间点的数据；看数据一段时间内怎么变的
+- AT / BEFORE：**TIMESTAMP**、**OFFSET**（距现在多少秒，写负数）、**STATEMENT**（query ID；BEFORE = 那条语句执行之前）
+- **UNDROP**：常考 **TABLE / SCHEMA / DATABASE**；Permanent、Transient 表都能〔[Q5](题库.md#q5)〕
+- 不能：**view、materialized view**；Temporary 表会话结束就没了；保留期是 0 的对象；同名对象已存在时要先改名
+
+</details>
+
+**S9-03**　`5.1`　Fail-safe 有几天？能不能改？哪些表有？怎么恢复？
+
+<details><summary>答案</summary>
+
+- Time Travel 结束后紧接着 **7 天**，**不能配置**
+- 只有 **Permanent 表**有；Transient、Temporary 没有
+- 只能**找 Snowflake Support** 恢复，best effort，要几小时到几天；不是给用户查历史数据用的
+- Time Travel 和 Fail-safe 都要额外的存储费
+
+**区分**：Time Travel = **自己**用 SQL 查、恢复，天数可配；Fail-safe = 只有 **Snowflake** 能救，固定 7 天。
+
+**例**：Enterprise 的 permanent 表保留期 30 天：第 1～30 天自己 UNDROP 或 AT 查；第 31～37 天只能开工单找 Support；之后就彻底没了。
+
+</details>
+
+**S9-04**　`5.1`　场景：ETL 中间表每天重建，想降低 Time Travel + Fail-safe 的存储费，但还想留一点保护。建成哪种表？为什么不选 temporary？
+
+<details><summary>答案</summary>
+
+- **Transient 表**：还有 0～1 天的 Time Travel，但**没有 Fail-safe**，省掉 Fail-safe 的费用〔[Q19](题库.md#q19)〕
+- Temporary 表：会话结束就没了，谈不上保护
+- External 表：数据不在 Snowflake 里
+- 长期用的表（比如事实表）要用 permanent
+
+</details>
+
+### 克隆（5.1）
+
+**S9-05**　`5.1`　Zero-copy clone 刚克隆完占多少存储？之后改了克隆的 10%，存储怎么算？改克隆会不会影响源表？
+
+<details><summary>答案</summary>
+
+- 刚克隆完：和源对象共用同一批微分区，**不占额外存储**（只有元数据）
+- 改了 10%：改过的部分写成新的微分区，**只有这部分另算存储**〔[Q10](题库.md#q10)〕
+- 克隆可写，和源对象**互相独立**，改一边另一边不变
+- 可以和 Time Travel 合用：`CREATE … CLONE … AT / BEFORE (…)`
+
+</details>
+
+**S9-06**　`5.1`　克隆后这些东西是什么状态：task、stream、自动聚类、load metadata？哪些对象不会被克隆？
+
+<details><summary>答案</summary>
+
+- **Task**：默认 **suspended**〔[Q86](题库.md#q86)〕
+- **Stream**：克隆里**读不到原来没消费的记录**（官方样题 2，见 S2-37）
+- **自动聚类**：默认暂停
+- **Load metadata 不跟着克隆**：源表加载过的文件，克隆表还能再加载一次
+- 不克隆：**external table**、**内部 named stage**（默认）、引用内部 stage 的 pipe
+- 权限：克隆数据库 / schema 时，子对象的授权跟着过去；单独克隆一张表默认不带授权（加 COPY GRANTS 才带）
+
+</details>
+
+### 复制和故障切换（5.1、2.2）
+
+**S9-07**　`5.1`　Replication group 和 failover group 有什么不同？各要什么版本？目标账号里的对象能不能写？
+
+<details><summary>答案</summary>
+
+- 复制到**同一组织**的其他账号，**能跨区域、跨云**
+- **Replication group**：一组对象整体复制；目标账号里**只读**；数据库、share 的复制所有版本都能用
+- **Failover group**：能**故障切换**的 replication group；目标账号里只读，**提升（promote）**成 primary 后可读写；**Business Critical 及以上**
+- 复制账号级对象（用户、角色、仓库等）也要 Business Critical
+- 用 REPLICATION_SCHEDULE 定时刷新；费用（数据传输 + 刷新的算力 + 副本存储）算在**目标账号**上
+- 不复制：temporary 表、external table、从 share 建的数据库
+
+</details>
+
+**S9-08**　`5.1`　场景：整个云厂商出故障，业务也要能切换过去，客户端还不用改连接地址。怎么配？
+
+<details><summary>答案</summary>
+
+- **Failover group**，复制到**另一个区域 + 另一个云**的账号〔[Q20](题库.md#q20)〕〔[Q104](题库.md#q104)〕
+- 客户端不改地址 → **Client Redirect**：用 connection 对象生成不带账号名的 URL；故障时把另一个区域的 connection 提升为 primary；Business Critical 及以上
+
+**干扰项为什么错**：同区域同云的复制挡不住云厂商故障；克隆还在同一个账号里；Snowgrid 是 Snowflake 跨云跨区域技术的名字，不是要配置的功能；data clean room 是合作分析用的。
+
+</details>
+
+### 存储计费（2.3）
+
+**S9-09**　`2.3`　存储费按什么算？Time Travel / Fail-safe 一般存多少？想看一张表最详细的存储信息（包括 Time Travel、Fail-safe 字节），查哪个视图？
+
+<details><summary>答案</summary>
+
+- 按每天**压缩后**的存储量算**月平均**；stage 里的文件、表数据、Time Travel、Fail-safe、克隆还在引用的已删数据都收费
+- Time Travel / Fail-safe 一般只存**改过的部分**；表被 DROP 或 TRUNCATE 时才存整张表
+- **TABLE_STORAGE_METRICS**〔[Q26](题库.md#q26)〕：每张表的 ACTIVE_BYTES、TIME_TRAVEL_BYTES、FAILSAFE_BYTES、RETAINED_FOR_CLONE_BYTES；已删但还在收费的表也在里面
+- 克隆的字节归**最初写入它的那张表**
+
+**干扰项为什么错**：STORAGE_USAGE 是整个账号每天的；SHOW TABLES、DESC TABLE 看不到 Time Travel、Fail-safe 的字节数。
+
+</details>
+
+### Secure Data Sharing（5.1、5.2）
+
+**S9-10**　`5.2`　Secure Data Sharing 会不会复制数据？Provider 和 consumer 各付什么钱？Consumer 能对共享的数据做什么？
+
+<details><summary>答案</summary>
+
+- **不复制、不移动数据**：consumer 直接读 provider 的数据，provider 一改 consumer 马上看到
+- **Provider** 付**存储**；**Consumer** 只付**自己仓库的算力**，不占存储〔[Q116](题库.md#q116)〕
+- Consumer 用 `CREATE DATABASE … FROM SHARE` 建**只读**数据库；一个 share 在一个账号里只能建一个数据库
+- 不能：增删改、在里面建对象、克隆、Time Travel、复制
+- 让本账号其他角色能查：授 **IMPORTED PRIVILEGES**
+
+</details>
+
+**S9-11**　`5.2`　空表卡：看场景选共享方式
+
+| 场景 | 选什么 |
+|---|---|
+| 同区域的另一个账号要你的数据 | ? |
+| 对方**没有** Snowflake 账号 | ? |
+| 对方在**别的区域 / 别的云** | ? |
+| 让**所有账号**都能拿到 | ? |
+| 只给**指定的几个账号**，带描述和样例 | ? |
+| 双方合起来分析，但都不让对方看原始数据 | ? |
+| 把数据 + 代码逻辑打包，装进别人的账号 | ? |
+
+<details><summary>答案</summary>
+
+| 场景 | 选什么 |
+|---|---|
+| 同区域的另一个账号要你的数据 | **Direct share**〔[Q100](题库.md#q100)〕 |
+| 对方**没有** Snowflake 账号 | **Reader account**（provider 付算力） |
+| 对方在**别的区域 / 别的云** | 先 **replication**，或用带 **Cross-Cloud Auto-Fulfillment** 的 listing |
+| 让**所有账号**都能拿到 | **Public listing**（Snowflake Marketplace）〔[Q96](题库.md#q96) ⚠️〕 |
+| 只给**指定的几个账号**，带描述和样例 | **Private listing**〔[Q115](题库.md#q115)〕 |
+| 双方合起来分析，但都不让对方看原始数据 | **Data clean room** |
+| 把数据 + 代码逻辑打包，装进别人的账号 | **Native App** |
+
+</details>
+
+**S9-12**　`5.2`　只想共享一张表的一部分行和列，用什么？Share 里能不能放普通（非 secure）的 view？Secure view 引用了另一个数据库的表，要给 share 授什么？
+
+<details><summary>答案</summary>
+
+- 共享一部分 → **secure view**〔[Q97](题库.md#q97)〕；官方强烈推荐共享 secure view / secure UDF，不要直接共享表
+- 非 secure 的 view：share 的 **SECURE_OBJECTS_ONLY** 默认 TRUE，只能放 secure 对象；设成 **FALSE** 才能放，设了就改不回来〔[Q94](题库.md#q94) ⚠️〕
+- 一个 share 只能对**一个**数据库授 USAGE；引用的其他数据库授 **REFERENCE_USAGE**〔[Q113](题库.md#q113)〕〔[Q98](题库.md#q98) ⚠️〕
+- 谁能建 share：**ACCOUNTADMIN** 或有 **CREATE SHARE** 权限的角色
+
+</details>
+
+**S9-13**　`5.2`　Reader account 是给谁用的？谁建、谁付钱？它能做什么、不能做什么？
+
+<details><summary>答案</summary>
+
+- 给**没有 Snowflake 账号**的 consumer 用
+- **Provider** 建（CREATE MANAGED ACCOUNT … TYPE = READER）、拥有、管理
+- **Provider 付** reader account 里仓库的全部算力（可以用 resource monitor 限制）
+- 只能读建它的那个 provider 共享的数据；**不能加载、修改数据**（INSERT、UPDATE、COPY INTO 表都不行）
+
+</details>
+
+**S9-14**　`5.2`　Resharing 是什么？能不能再共享给组织外的账号？
+
+<details><summary>答案</summary>
+
+Provider 允许的话，consumer 可以在自己的库里建 secure view，把共享来的数据**再共享给同一组织**的账号。**组织外不行**。
+
+</details>
+
+### Marketplace、listing、Native App、clean room（5.2、5.3）
+
+**S9-15**　`5.3`　Listing 比 direct share 多了什么？Private 和 public listing 有什么不同？三种访问方式是什么？
+
+<details><summary>答案</summary>
+
+- Listing = share + 标题、描述、样例 SQL、data dictionary 等元数据；能**跨区域 / 跨云**、能收费、能看使用情况
+- **Private listing**：给指定的账号（哪个区域都行）；免费的 private listing 要在 **Who can access** 里填 consumer 的**组织名和账号名**〔[Q115](题库.md#q115)〕
+- **Public listing**：发在 **Snowflake Marketplace** 上，所有账号都能看到；要先建 provider profile，要经过 Snowflake 审核
+- 访问方式：**Free** / **Limited trial**（马上能用一部分，完整的要 **Request**，试用期 1～90 天）〔[Q114](题库.md#q114)〕/ **Paid**
+- Cross-Cloud Auto-Fulfillment：自动把数据产品复制到 consumer 所在区域，复制费 provider 付
+
+</details>
+
+**S9-16**　`5.3`　Consumer 从 Marketplace 拿到数据后能做什么？哪些是 provider 才能做的？
+
+<details><summary>答案</summary>
+
+- 点 **Get**，数据变成自己账号里的一个**只读**数据库；用自己的仓库查，能和自己的数据 join〔[Q95](题库.md#q95)〕
+- limited trial 的 listing 可以 **Request** 完整数据〔[Q99](题库.md#q99)〕
+
+**干扰项为什么错**：发布 listing、拿它再做成 listing、改 provider 的结构、设置访问的安全参数，都是 **provider** 的事。
+
+</details>
+
+**S9-17**　`5.3`　Native App Framework 打包了什么？Application package 和 application 对象各在哪一边？怎么发布？
+
+<details><summary>答案</summary>
+
+- 把**数据 + 业务逻辑**（Streamlit 界面、存储过程、函数）打包成应用，装进别的 Snowflake 账号
+- **Application package**：在 **provider** 这边；装着数据、逻辑、**manifest file**（配置）、**setup script**（consumer 安装、升级时执行的 SQL）、版本和补丁
+- **Application 对象**：装在 **consumer 账号**里
+- 通过 **Snowflake Marketplace** 或 **private listing** 发布，可以免费也可以收费
+
+</details>
+
+**S9-18**　`5.2`　Data clean room 解决什么问题？能跑哪些分析由什么决定？版本要求是什么？
+
+<details><summary>答案</summary>
+
+- 多方数据放在一起分析，**谁都看不到对方的原始数据**，只拿到**聚合结果**
+- 能跑哪些分析由事先定好的**模板（template）**决定
+- 用 Snowsight 的界面，或者开发者 API
+- 提供数据的一方要 **Enterprise**；只跑分析的一方 Standard 也行；费用由跑分析的一方付
 
 </details>
 
