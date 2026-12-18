@@ -595,9 +595,9 @@ Snowflake 从高到低分三层：
 - [x] **62. Virtual Warehouse State & Properties**
 - ⭐⭐⭐ [Working with Warehouses](https://docs.snowflake.com/en/user-guide/warehouses-tasks) — Started / Resuming / Suspended（文档里没有 Resizing 这个状态，调整尺寸是一个操作）；AUTO_SUSPEND、AUTO_RESUME、STATEMENT_TIMEOUT 等属性
 - ⭐⭐ [CREATE WAREHOUSE](https://docs.snowflake.com/en/sql-reference/sql/create-warehouse) — 以下属性的定义和默认值在这页（Working with Warehouses 页不列属性）
-  - **状态**：Started（运行中，计费）/ Suspended（已暂停，不计费）/ Resuming（启动中）；运行中调整大小**不影响正在执行的语句**，新资源就绪后用于排队中和之后的语句。❌ **S5 小测试 Q7**：不会中止、不会中止后重跑、不会挂起等待（Udemy 把这题归在 66 讲）
+  - **状态**：Started（运行中，计费）/ Suspended（已暂停，不计费）/ Resuming（启动中）；运行中调整大小**不影响正在执行的语句**，新资源就绪后用于排队中和之后的语句。❌❌ **S5 小测试 Q7**（12-18 重做又错）：不会中止、不会中止后重跑、不会挂起等待（Udemy 把这题归在 66 讲）
   - **AUTO_SUSPEND**：空闲多少秒后自动暂停（默认 600 秒）；设 0 或 NULL = 永不暂停（官方不推荐）。暂停会清空仓库本地缓存，太短会丢缓存、频繁重启（每次启动最少按 60 秒计费）（Q82）
-  - **AUTO_RESUME**：有查询提交时是否自动启动（默认 TRUE）；FALSE 时必须手动 `ALTER WAREHOUSE ... RESUME`。❌ **S5 小测试 Q4**：取值类型是 **BOOLEAN**（TRUE / FALSE），别和 AUTO_SUSPEND（数字，空闲秒数）混
+  - **AUTO_RESUME**：有查询提交时是否自动启动（默认 TRUE）；FALSE 时必须手动 `ALTER WAREHOUSE ... RESUME`。❌❌ **S5 小测试 Q4**（12-18 重做又错）：取值类型是 **BOOLEAN**（TRUE / FALSE），别和 AUTO_SUSPEND（数字，空闲秒数）混
   - **STATEMENT_TIMEOUT_IN_SECONDS**：单条语句最长运行时间，超时自动取消（默认 172800 秒 = 2 天）；可在账户 / 用户 / 会话 / 仓库级设置，仓库和会话都设时取**较小的非零值**
   - **STATEMENT_QUEUED_TIMEOUT_IN_SECONDS**：语句最长排队等待时间，超时取消（默认 0 = 不限制）
   - **INITIALLY_SUSPENDED**：创建后是否直接处于暂停状态（默认 FALSE，即创建后立即启动）。❌ **S5 小测试 Q6**：别和 AUTO_RESUME（提交语句时自动启动）、AUTO_SUSPEND（空闲多少秒后暂停）混
@@ -671,7 +671,7 @@ Snowflake 从高到低分三层：
 - ⭐⭐ [Snowpark-optimized warehouses](https://docs.snowflake.com/en/user-guide/warehouses-snowpark-optimized) — 单节点内存更大（默认是标准仓库的 16 倍），适合 ML 训练等内存密集型 Snowpark 工作负载，或依赖特定 CPU 架构（x86）的负载
   - `RESOURCE_CONSTRAINT`是对内存和CPU架构做进一步控制：MEMORY_1X（16GB，最小 XS）/ **MEMORY_16X（256GB，默认，最小 M）**；每种都有 `_x86` 版本（MEMORY_64X 还是预览，不考）
   - 创建和恢复比标准仓库慢
-  - ❌ **S5 小测试 Q5**：和标准仓库的区别 = **More memory**（每个节点内存更大）。不是更便宜（Service Consumption Table：默认 MEMORY_16X 是同尺寸 Gen1 标准仓库的 1.5 倍，M 是 6 对 4；MEMORY_1X 和标准仓库一样），不是 SQL 更快，也不是并发更高（并发靠多集群 multi-cluster）
+  - ❌❌ **S5 小测试 Q5**（12-18 重做又错）：和标准仓库的区别 = **More memory**（每个节点内存更大）。不是更便宜（Service Consumption Table：默认 MEMORY_16X 是同尺寸 Gen1 标准仓库的 1.5 倍，M 是 6 对 4；MEMORY_1X 和标准仓库一样），不是 SQL 更快，也不是并发更高（并发靠多集群 multi-cluster）
 
 ### 加速 Query Acceleration Service（69 讲）
 - [x] **69. Query Acceleration Service (QAS)**
@@ -1228,7 +1228,7 @@ Snowflake 从高到低分三层：
   - 取值：`列:键` 取第一层，往下用 `.键` 或 `['键']`，数组用 `[下标]`
     - 例：VARIANT 列 `v` 里存着 `{"name": "Tom", "address": {"city": "Tokyo"}, "tags": ["vip", "new"]}`
     - `v:name` → "Tom"；`v:address.city` 或 `v:address['city']` → "Tokyo"；`v:tags[0]` → "vip"（下标从 0 开始）
-  - **列名不区分大小写，键名区分大小写**
+  - **列名不区分大小写，键名区分大小写**：键名 = 冒号左边，上面例子里是 **name、address、city、tags**
   - 取出来的是 VARIANT，字符串带双引号；用 **`::类型`** 转换（如 `::VARCHAR`）
   - **GET_PATH** 按路径取值，`:` 就是它的简写；**GET** 取一层；路径不存在返回 NULL
   - **FLATTEN**：把 VARIANT / OBJECT / ARRAY 展开成多行的表函数，常和 **LATERAL** 一起用；输出列 SEQ、KEY、PATH、INDEX、VALUE、THIS；RECURSIVE = TRUE 展开所有层，OUTER = TRUE 空的也保留一行
@@ -1263,7 +1263,7 @@ Snowflake 从高到低分三层：
 
 - [ ] **94. Semi-structured Data - Hands-on** — 实操，考点见 91～93 讲
 
-- [ ] **小测试5: Data Loading and Unloading Quiz**
+- [x] **小测试5: Data Loading and Unloading Quiz**（12/15 做完，第 5 题错）
 
 ## セクション8: Data Transformations
 
@@ -1503,7 +1503,7 @@ Data Exchange（116 讲）考试说明里没有。
 - 和本章的关系：微分区不可变，改数据 = 写新的微分区，旧的留给 **Time Travel → Fail-safe**（105 讲）；克隆就是共用同一批微分区（107 讲）
 
 ### 数据保护 Time Travel / Fail-safe / Cloning（105～108 讲）
-- [ ] **105. Time Travel & Fail-Safe**
+- [x] **105. Time Travel & Fail-Safe**
 - ⭐⭐⭐ [Understanding & using Time Travel](https://docs.snowflake.com/en/user-guide/data-time-travel)
   - 用途：恢复误删的对象；拷贝 / 备份过去某个时间点的数据；分析一段时间内数据怎么变的
   - **AT / BEFORE**：写在 SELECT、CREATE … CLONE 的对象名后面；三种参数 **TIMESTAMP**、**OFFSET**（距现在多少秒，写负数）、**STATEMENT**（query ID）；BEFORE(STATEMENT => id) = 那条语句执行之前；超出保留期就报错
@@ -1531,19 +1531,19 @@ Data Exchange（116 讲）考试说明里没有。
 
 - [ ] **107. Cloning**
 - ⭐⭐⭐ [CREATE … CLONE](https://docs.snowflake.com/en/sql-reference/sql/create-clone) / [Cloning considerations](https://docs.snowflake.com/en/user-guide/object-clone)
-  - **Zero-copy clone**：克隆时和源对象共用同一批微分区，**不占额外存储**；之后对克隆的修改写成新的微分区，**只有这部分另算存储**（Q10）
-  - 克隆可写，和源对象**互相独立**：改一边，另一边不变
-  - 能克隆：数据库、schema、表（含 dynamic table）、stream、task、stage、file format、sequence、alert 等；克隆数据库 / schema 会**连里面的对象一起克隆**
-  - 不克隆：**external table**；**内部 named stage**（默认不克隆）；引用内部 stage 的 pipe
-  - 权限：克隆数据库 / schema 时，**子对象**的授权跟着过去，数据库 / schema 本身的授权不带；单独克隆一张表默认不带授权（加 **COPY GRANTS** 才带，OWNERSHIP 除外）
-  - 克隆后的状态：
-    - **Task**：默认 **suspended**（Q86）
-    - **Stream**：克隆里的**未消费记录读不到**（考试说明样题 2）
-    - **Pipe**：AUTO_INGEST = FALSE 的默认暂停
-    - **Automatic Clustering**：默认暂停（S6-76）
-    - **Load metadata 不跟着克隆**：源表加载过的文件，克隆表还能再加载一次
-  - 和 Time Travel 合用：`CREATE … CLONE … AT / BEFORE (…)` 克隆过去某个时间点的数据库 / schema / 表
-  - 克隆很快但不是瞬间完成，不锁源对象；克隆过程中源对象上的 DML 不会进克隆
+  - **原理**：克隆只复制元数据，**指向源表当时已有的微分区**；之后哪边改数据，就写新的微分区，归那一边（[文档](https://docs.snowflake.com/en/user-guide/tables-storage-considerations)）
+  - **由原理推出**：
+    - 只复制元数据 → 刚克隆完**不占额外存储**；克隆很快，但不是瞬间完成，不锁源对象，克隆过程中源对象上的 DML 不会进克隆
+    - 改数据 = 写新的微分区 → **只有改过的部分另算存储**（Q10）
+    - 各写各的新微分区 → 克隆可写，和源对象**互相独立**：改一边，另一边不变
+    - 旧微分区还在 Time Travel 里 → 能克隆过去某个时间点：`CREATE … CLONE … AT / BEFORE (…)`
+    - 克隆还指着旧微分区 → 源表删了数据，克隆里还在，这部分照样收费（记在源表的 RETAINED_FOR_CLONE_BYTES，见 110 讲）
+    - 克隆表的历史从克隆那一刻开始 → 克隆 database / schema 时，克隆里 **stream 的未消费记录读不到**（考试说明样题 2）；单独克隆 stream 则**继承原来的 offset**（[文档](https://docs.snowflake.com/en/user-guide/object-clone)）
+  - **推不出来、要背的规则**：
+    - 克隆后的状态：会自动跑的都**暂停**——**Task** 默认 suspended（Q86）、**Automatic Clustering** 默认暂停（S6-76）、AUTO_INGEST = FALSE 的 **Pipe** 默认暂停；**Load metadata** 不跟着克隆（源表加载过的文件，克隆表还能再加载一次）
+    - 能克隆：数据库、schema、表（含 dynamic table）、stream、task、stage、file format、sequence、alert 等；克隆数据库 / schema 会**连里面的对象一起克隆**
+    - 不克隆：**external table**；**内部 named stage**（默认不克隆）；引用内部 stage 的 pipe
+    - 权限：克隆数据库 / schema 时，**子对象**的授权跟着过去，数据库 / schema 本身的授权不带；单独克隆一张表默认不带授权（加 **COPY GRANTS** 才带，OWNERSHIP 除外）
 - 📝 [Q10](题库.md#q10) 克隆后改 10% → 只有改过的数据另占存储（干扰项 A「只存元数据」是刚克隆完、还没改的时候）
 - 📝 [Q86](题库.md#q86) 克隆的 task → Suspended
 
