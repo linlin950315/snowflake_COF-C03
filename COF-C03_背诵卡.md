@@ -955,7 +955,7 @@ Resource monitor 只有 ACCOUNTADMIN 能建；它只管仓库（包括给仓库�
 
 <details><summary>答案</summary>
 
-- **Java、Python、Scala**〔[Q15](题库.md#q15) ❌〕
+- **Java、Python、Scala**〔[Q15](题库.md#q15) ❌ → 12-21 ✔〕
 - 计算全在 Snowflake 里完成，不用另建集群
 - 惰性执行：DataFrame 写好不马上跑，调用 `collect()` 这类 action 时才把 SQL 发给 Snowflake
 
@@ -963,15 +963,19 @@ Resource monitor 只有 ACCOUNTADMIN 能建；它只管仓库（包括给仓库�
 
 </details>
 
-**S3-3**　`1.6`　哪两个界面 / 服务能让用户用 Python 连 Snowflake？为什么 Snowflake CLI、Snowsight 不算？
+**S3-3** 🔴　`1.6`　哪两个界面 / 服务能让用户用 Python 连 Snowflake？为什么 Snowflake CLI、Snowsight 不算？
 
 <details><summary>答案</summary>
 
-- **Snowpark API**（Python 版）和 **Streamlit in Snowflake**（应用本身就用 Python 写）〔[Q21](题库.md#q21) ❌〕
+- **Snowpark API**（Python 版）和 **Streamlit in Snowflake**（应用本身就用 Python 写）〔[Q21](题库.md#q21) ❌❌ 12-21 选了 Snowsight〕
 - Snowflake CLI 是命令行工具，在终端里敲 `snow` 命令，题库不算「用 Python 连」
 - Snowsight 是网页界面；AI_EXTRACT 是从文档里提取字段的 AI 函数
 
 实际工作中还有 Snowflake Connector for Python（S2-29 讲的 driver），这题的选项里没有它。
+
+**区分**：看选项本身是不是**用 Python 写的东西**。Snowpark API 是 Python 库，Streamlit 应用就是一段 Python 代码 → 算；Snowsight 是浏览器里的网页界面，你在里面点、写 SQL → 不算；CLI 是终端命令 → 不算。
+
+**例**：Python 脚本里 `from snowflake.snowpark import Session` 建一个 session，就连上了 Snowflake（Snowpark）；Streamlit 应用里 `get_active_session()` 拿到 session（Streamlit in Snowflake）。打开 snowsight 网页登录 ≠ 用 Python 连。
 
 </details>
 
@@ -989,7 +993,7 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 
 <details><summary>答案</summary>
 
-- **Streamlit in Snowflake**〔[Q11](题库.md#q11) ❌〕
+- **Streamlit in Snowflake**〔[Q11](题库.md#q11) ❌ → 12-21 蒙对〕
 - Streamlit 本身是开源的 Python 库；放在 Snowflake 里，计算和存储由 Snowflake 管，应用是 Snowflake 里的对象，用 RBAC 控制谁能用
 
 **干扰项为什么错**：Cortex AI 是调大模型的函数，不做网页；Snowsight 是 Snowflake 自己的网页界面（在里面建和打开 Streamlit 应用），不是你做出来分享给别人的应用。
@@ -1010,7 +1014,7 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 
 </details>
 
-**S3-7**　`1.6`　ML Functions 有哪四个？场景：要找出是哪个部门造成了最近的收入下滑，用哪个？
+**S3-7** 🔴　`1.6`　ML Functions 有哪四个？场景：要找出是哪个部门造成了最近的收入下滑，用哪个？
 
 <details><summary>答案</summary>
 
@@ -1018,14 +1022,18 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 - **Anomaly Detection**：标出异常值
 - **Classification**：把行分到两个或多个类别
 - **Top Insights**：找出对某个指标有意外影响的维度和值
-- 本题 → ML Functions（**Top Insights**）〔[Q14](题库.md#q14) ❌〕
+- 本题 → ML Functions（**Top Insights**）〔[Q14](题库.md#q14) ❌❌ 12-21 选了 Snowpark〕
 - 训练出的模型实例会产生存储费用
 
 **干扰项为什么错**：Snowpark 是写代码的库，分析逻辑要自己写；AI_EXTRACT 是从文档里提取字段的；Snowpipe 是加载数据的。
 
+**区分**：Snowpark = 工具（你自己写分析代码）；ML Functions = 现成的答案（调一个函数，它替你找）。题干问「找出 / 预测 / 标出」某个结果、又没说要自己写代码 → ML Functions；「是什么让指标变了」→ Top Insights。
+
+**例**：收入表有 部门、地区、产品 三个维度。调 Top Insights，指标选收入，它直接报告「部门 = 营业二部 这个月贡献了 -30%」。换成 Snowpark，你得自己写 group by、比上月、排序。
+
 </details>
 
-**S3-8**　`1.6`　空表卡：Cortex Analyst、Cortex Search、AI_PARSE_DOCUMENT
+**S3-8** 🔴　`1.6`　空表卡：Cortex Analyst、Cortex Search、AI_PARSE_DOCUMENT
 
 | | 处理什么数据 | 做什么 |
 |---|---|---|
@@ -1041,7 +1049,11 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 | Cortex Search | **非结构化**文本 | 低延迟的「模糊」搜索：向量搜索 + 关键词搜索 + 语义重排；常用于 RAG |
 | AI_PARSE_DOCUMENT | 文档（PDF 等） | 解析文档，提取文字，保留版面 |
 
-场景「客户和套餐存在表里，业务人员想问『这个月哪个套餐流失的客户最多』，马上要答案、不写 SQL」→ **Cortex Analyst**〔[Q101](题库.md#q101) ❌〕。Cortex Fine-tuning 是微调模型，不在考试大纲里。
+场景「客户和套餐存在表里，业务人员想问『这个月哪个套餐流失的客户最多』，马上要答案、不写 SQL」→ **Cortex Analyst**〔[Q101](题库.md#q101) ❌❌ 12-21 选了 Cortex Search〕。Cortex Fine-tuning 是微调模型，不在考试大纲里。
+
+**区分**：问题要**算数**（最多、多少、平均、排名）→ 数据在表里 → 得写 SQL → Cortex Analyst 替你写。问题要**找内容**（哪段话、哪份文件提到了…）→ 数据是文本 → Cortex Search，返回相关段落，不算数。
+
+**例**：「这个月哪个套餐流失的客户最多？」→ Analyst 生成 `SELECT plan, COUNT(*) … GROUP BY plan ORDER BY 2 DESC` 在你的 warehouse 上跑。「退款政策里怎么写退订的？」（一万份 PDF）→ Search 返回最相关的几段原文。
 
 </details>
 
@@ -1086,11 +1098,15 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 | ACCOUNTADMIN | 账号最高角色，包含 SYSADMIN 和 SECURITYADMIN；只授给少数人 |
 | SECURITYADMIN | 全局管授权，有 **MANAGE GRANTS**；继承 USERADMIN |
 | USERADMIN | 建用户和角色（CREATE USER、CREATE ROLE） |
-| SYSADMIN | 建仓库、数据库等对象，管理仓库〔[Q33](题库.md#q33)〕 |
+| SYSADMIN | 建仓库、数据库等对象，管理仓库〔[Q33](题库.md#q33) ❌❌ 12-21 选了「授权」〕 |
 | PUBLIC | 自动授给每个用户和每个角色 |
 | ORGADMIN | 组织层面的操作 |
 
 - 自定义角色要授给 **SYSADMIN**，否则 SYSADMIN 管不到这些角色拥有的对象〔🧪S4 Q2 错/没把握〕
+
+**区分**：SYSADMIN 管**东西**（仓库、数据库）；SECURITYADMIN 管**授权**（MANAGE GRANTS）；USERADMIN 管**人和角色**；ACCOUNTADMIN 管**钱**（账单、用量）。SYSADMIN 只能给**自己拥有**的对象授权，一般意义上的「授权」不是它的事。
+
+**例**：「把仓库从 S 调成 M、挂起它」→ SYSADMIN；「把 SELECT 授给 ANALYST 角色」→ SECURITYADMIN；「给新同事建用户」→ USERADMIN；「看这个月花了多少 credit」→ ACCOUNTADMIN。
 
 </details>
 
@@ -1100,11 +1116,11 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 
 - **Y 是上层**，拥有 X 的全部权限；X 拿不到 Y 的权限。权限沿层级**从下往上**继承
 - `CURRENT_ROLE()`：只返回当前**主角色**的名字，不看继承
-- `IS_ROLE_IN_SESSION()`：看主角色、副角色和它们继承来的角色〔[Q35](题库.md#q35)〕
+- `IS_ROLE_IN_SESSION()`：看主角色、副角色和它们继承来的角色〔[Q35](题库.md#q35) ❌ → 12-21 ✔〕
 
 **区分**：CURRENT_ROLE 问「你现在顶着哪个名字」；IS_ROLE_IN_SESSION 问「你手里有没有这个角色（包括继承来的）」。
 
-**例**：HR_MGR 授给了 DEVELOPER，主角色是 DEVELOPER。`CURRENT_ROLE() IN ('HR_MGR')` → 不成立；`IS_ROLE_IN_SESSION('HR_MGR')` → 成立〔[Q105](题库.md#q105)〕。
+**例**：HR_MGR 授给了 DEVELOPER，主角色是 DEVELOPER。`CURRENT_ROLE() IN ('HR_MGR')` → 不成立；`IS_ROLE_IN_SESSION('HR_MGR')` → 成立〔[Q105](题库.md#q105) ❌ → 12-21 ✔〕。
 
 </details>
 
@@ -1114,7 +1130,7 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 
 - 1 个主角色 + 多个副角色
 - **CREATE 对象只看主角色**，新对象的 owner 是主角色；其他操作，任何一个活动角色有权限就行
-- 解决：不用频繁切换角色，就能同时用多个角色的权限〔[Q28](题库.md#q28)〕
+- 解决：不用频繁切换角色，就能同时用多个角色的权限〔[Q28](题库.md#q28) ❌ → 12-21 ✔〕
 - `USE SECONDARY ROLES ALL`：每条语句都重新计算，之后新授予的角色也自动生效
 
 **区分**：副角色是会话里**叠加**几个角色；把角色授给另一个角色是**改层级**。
@@ -1148,7 +1164,7 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 
 <details><summary>答案</summary>
 
-- 授给**需要访问的角色**，例如 `GRANT SELECT ON FUTURE TABLES IN SCHEMA s TO ROLE ETL_ROLE`〔[Q39](题库.md#q39)〕
+- 授给**需要访问的角色**，例如 `GRANT SELECT ON FUTURE TABLES IN SCHEMA s TO ROLE ETL_ROLE`〔[Q39](题库.md#q39) ❌ → 12-21 ✔〕
 - 同时存在时 **schema 级优先**，database 级被忽略
 - `ON ALL TABLES` 只管**已有**的表；`ON FUTURE TABLES` 只管**以后新建**的表
 
@@ -1184,8 +1200,10 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 |---|---|---|
 | 真人，用密码登录 | 密码 + **MFA** | 第二因子：**Passkey、Authenticator App（TOTP）、Duo**〔[Q32](题库.md#q32)〕；没有邮件验证码、安全问题 |
 | 真人，公司统一登录 | **SSO**（federated authentication） | **SAML 2.0**；外部 IdP 做认证，Snowflake 是服务提供方（SP） |
-| 服务账号、脚本 | **Key-pair** | 服务账号不能用 MFA，所以用 key-pair〔[Q108](题库.md#q108)〕 |
+| 服务账号、脚本 | **Key-pair** | 服务账号不能用 MFA，所以用 key-pair〔[Q108](题库.md#q108) ❌ → 12-21 蒙对，说不出原因〕 |
 | 应用 | **OAuth** | Snowflake OAuth（要浏览器）/ External OAuth（程序化客户端） |
+
+**为什么脚本用 key-pair**：脚本旁边没有人，MFA 每次都要真人按确认或输验证码，做不到；`TYPE = SERVICE` 的服务用户本来就不能用密码登录，Snowflake 也在停用只靠密码的单因素登录。Key-pair 用私钥证明身份，不需要人。
 
 </details>
 
@@ -1219,8 +1237,12 @@ Snowsight 里的单元格式开发界面。单元格有 **SQL、Python、Markdow
 - **blocked 优先**
 - **越具体越优先：安全集成 > 用户 > 账号**；更具体的覆盖更宽的，不是合并
 - 管的是**入站**访问（Snowflake 服务和 internal stage）；默认谁都能连，激活后才生效
-- Network rule：把 IP、VPC endpoint 等网络标识分组，本身不表示允许或阻止，放进 policy 才生效。控制入站访问 → **network rules + network policies**〔[Q34](题库.md#q34)〕
+- Network rule：把 IP、VPC endpoint 等网络标识分组，本身不表示允许或阻止，放进 policy 才生效。控制入站访问 → **network rules + network policies**〔[Q34](题库.md#q34) ❌❌ 12-21 选了 network policies + authentication policies〕
 - IP：考试答 **IPv4**〔🧪S4 Q4 错/没把握〕。文档现在也支持 IPv6，但只能用 network rule，限制很多
+
+**区分**：题干说 inbound、从哪里连、IP、private endpoint → **network**（rule + policy）。Authentication policy 管**用什么方式登录**（密码、key-pair、SSO、哪种客户端、要不要 MFA），不看你从哪来（S4-10）。
+
+**例**：「只允许公司 VPN 的 IP 访问 Snowflake 和 internal stage」→ network rule 写 IP 段，network policy 引用它。「禁止密码登录，只许 SSO」→ authentication policy。
 
 </details>
 
@@ -1310,7 +1332,7 @@ END
 
 <details><summary>答案</summary>
 
-- **Tag**：键值对，给表、视图、列打标签，再查标签来**找出**敏感数据；本身不遮〔[Q23](题库.md#q23)〕
+- **Tag**：键值对，给表、视图、列打标签，再查标签来**找出**敏感数据；本身不遮〔[Q23](题库.md#q23) ❌ → 12-21 蒙对，犹豫要不要加 tag-based masking〕
 - **Tag-based masking**：masking policy 绑在 tag 上，带这个 tag 且类型匹配的列**自动遮**
 - 一个对象最多 **50** 个 tag；表上的 tag 被所有列继承
 - **直接绑在列上的策略优先**
@@ -1327,7 +1349,8 @@ END
 - 分层密钥 4 层：根密钥 → 账号主密钥 → 表主密钥 → 文件密钥
 - **Rotation：30 天**〔🧪S4 Q5 错/没把握〕。新数据用新密钥加密，旧密钥（retired）只用来解密
 - **Periodic rekeying：1 年**。退役超过 1 年的密钥，用新密钥把数据重新加密，旧密钥销毁；**Enterprise 及以上**
-- **Tri-Secret Secure**：Snowflake 的密钥 + 客户在云 KMS 里管理的密钥，组成复合主密钥；客户撤销自己的密钥就能切断访问；**Business Critical**〔[Q24](题库.md#q24)〕
+- **Tri-Secret Secure**：Snowflake 的密钥 + 客户在云 KMS 里管理的密钥，组成复合主密钥；客户撤销自己的密钥就能切断访问；**Business Critical**〔[Q24](题库.md#q24) ❌ → 12-21 蒙对，和 key-pair 拿不准〕
+- Key-pair authentication 的 key 是**登录**用的（证明你是谁），和加密数据无关。看到 key 就问：这把钥匙锁的是**数据**还是**登录**？
 
 **区分**：rotation 换**钥匙**，旧数据不动；rekeying 把**旧数据**用新钥匙重新锁一遍。题干有 "every 30 days"、"retired keys only used to decrypt" → rotation；有 "re-encrypt"、"older than one year" → rekeying。
 
@@ -1365,12 +1388,15 @@ END
 
 <details><summary>答案</summary>
 
-- **ACCOUNT_USAGE.ACCESS_HISTORY**〔[Q22](题库.md#q22)〕：每条语句读了哪些对象和列、写了哪些对象；Enterprise 及以上；保留 1 年
-- 列级脉络（column lineage）也看它〔[Q25](题库.md#q25)〕
+- **ACCOUNT_USAGE.ACCESS_HISTORY**〔[Q22](题库.md#q22) ❌❌ 12-21 选了 stream〕：每条语句是谁跑的、读了哪些对象和列、写了哪些对象；Enterprise 及以上；保留 1 年
+- 列级脉络（column lineage）也看它〔[Q25](题库.md#q25) ❌ → 12-21 蒙对，说不出原因〕：`objects_modified` 记下写入了哪些列、每列的数据来自哪些源列
 - SHOW GRANTS 只列出**授权关系**（谁被授了什么权限），说明不了谁真的读过
+- Stream 只记录**数据变了哪些行**（INSERT / UPDATE / DELETE），不记录谁读过，也不记录用户；只读的报表、dashboard 它看不到
 - **Data Lineage**：在 Snowsight 里用图看上下游和列级脉络（Enterprise 及以上）
 
-**区分**：`direct_objects_accessed` = SQL 里直接写的对象；`base_objects_accessed` = 底层真正的数据来源（比如查视图时，视图下面的表）。
+**区分**：`direct_objects_accessed` = SQL 里直接写的对象；`base_objects_accessed` = 底层真正的数据来源（比如查视图时，视图下面的表）。ACCESS_HISTORY「读」的一半做影响分析，「写」的一半做列级脉络；stream 管的是**数据变化**，不是**谁访问**。
+
+**例**：`INSERT INTO report(total) SELECT SUM(amount) FROM sales` → ACCESS_HISTORY 记下「某用户读了 sales.amount」（影响分析用）和「report.total ← sales.amount」（列级脉络）。同一张 sales 上的 stream 什么都不记，因为 sales 的数据没变。
 
 </details>
 

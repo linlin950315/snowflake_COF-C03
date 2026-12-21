@@ -1529,7 +1529,7 @@ Data Exchange（116 讲）考试说明里没有。
 
 - [ ] **106. Time Travel - Hands-on** — 实操（AT / BEFORE 查历史数据、UNDROP），考点见 105 讲
 
-- [ ] **107. Cloning**
+- [x] **107. Cloning**
 - ⭐⭐⭐ [CREATE … CLONE](https://docs.snowflake.com/en/sql-reference/sql/create-clone) / [Cloning considerations](https://docs.snowflake.com/en/user-guide/object-clone)
   - **原理**：克隆只复制元数据，**指向源表当时已有的微分区**；之后哪边改数据，就写新的微分区，归那一边（[文档](https://docs.snowflake.com/en/user-guide/tables-storage-considerations)）
   - **由原理推出**：
@@ -1539,6 +1539,11 @@ Data Exchange（116 讲）考试说明里没有。
     - 旧微分区还在 Time Travel 里 → 能克隆过去某个时间点：`CREATE … CLONE … AT / BEFORE (…)`
     - 克隆还指着旧微分区 → 源表删了数据，克隆里还在，这部分照样收费（记在源表的 RETAINED_FOR_CLONE_BYTES，见 110 讲）
     - 克隆表的历史从克隆那一刻开始 → 克隆 database / schema 时，克隆里 **stream 的未消费记录读不到**（考试说明样题 2）；单独克隆 stream 则**继承原来的 offset**（[文档](https://docs.snowflake.com/en/user-guide/object-clone)）
+  - **由特点推出应用场景**：
+    - 快、不多占存储、可写、和源对象互相独立 → **开发 / 测试环境**：从生产库克隆一份随便改，不影响生产
+    - 同上 → 高风险变更前**留一份快照**：改坏了，克隆还是原来的样子
+    - 能克隆过去某个时间点 → 把误删 / 改坏**之前**的数据取回来
+    - 只能在同一个账号里 → **不是异地备份**：区域或云出故障，克隆跟着一起挂（Q20 干扰项 D）
   - **推不出来、要背的规则**：
     - 克隆后的状态：会自动跑的都**暂停**——**Task** 默认 suspended（Q86）、**Automatic Clustering** 默认暂停（S6-76）、AUTO_INGEST = FALSE 的 **Pipe** 默认暂停；**Load metadata** 不跟着克隆（源表加载过的文件，克隆表还能再加载一次）
     - 能克隆：数据库、schema、表（含 dynamic table）、stream、task、stage、file format、sequence、alert 等；克隆数据库 / schema 会**连里面的对象一起克隆**
@@ -1547,10 +1552,10 @@ Data Exchange（116 讲）考试说明里没有。
 - 📝 [Q10](题库.md#q10) 克隆后改 10% → 只有改过的数据另占存储（干扰项 A「只存元数据」是刚克隆完、还没改的时候）
 - 📝 [Q86](题库.md#q86) 克隆的 task → Suspended
 
-- [ ] **108. Cloning - Hands-on** — 实操，考点见 107 讲
+- [x] **108. Cloning - Hands-on** — 实操，考点见 107 讲
 
 ### 复制 Replication（109 讲）
-- [ ] **109. Replication**
+- [x] **109. Replication**
 - ⭐⭐⭐ [Introduction to replication and failover](https://docs.snowflake.com/en/user-guide/account-replication-intro)
   - 把源账号的对象复制到**同一个组织**的其他账号；**能跨区域、跨云**
   - 两种组：
@@ -1565,10 +1570,22 @@ Data Exchange（116 讲）考试说明里没有。
   - Secondary 对象**只读**；用 **REPLICATION_SCHEDULE** 定时刷新（也能手动刷新）；同一个组里的对象保证是同一时间点的
   - 不复制：temporary 表、external table；**从 share 建的数据库**（imported database）不能复制；Time Travel / Fail-safe 数据两边各管各的
   - 费用：**数据传输 + 刷新用的算力**，都算在**目标账号**上；目标账号还付副本的存储费
+  - **由特点推出应用场景**：
+    - 能跨区域、跨云 + failover group 能提升成 primary → **容灾 / 业务连续性**：区域或云出故障时 failover，恢复后 failback（Q20）
+    - 能跨区域、跨云 → **跨区域 / 跨云共享**的前一步（direct share 只能给同区域，见下）；**账号迁移**（换区域 / 换云）
+    - secondary 靠 refresh 和 primary 保持一致 → **不是备份**：primary 上误删、改坏，下次 refresh 也会同步过去；防误操作靠 Time Travel / Fail-safe（105 讲）
 - ⭐⭐ [Client Redirect](https://docs.snowflake.com/en/user-guide/client-redirect) — **Business Critical 及以上**；用 **connection** 对象生成一个不带账号名的 URL；故障切换时把另一个区域的 connection 提升为 primary，客户端还用同一个 URL，自动连过去
 - 跨区域共享数据也要靠复制：direct share 只能给同区域的账号（111 讲）
 - 📝 [Q20](题库.md#q20) 云厂商出故障 → failover group 到另一个区域 + 另一个云（干扰项 C 同区域同云挡不住云厂商故障；D 克隆还在同一个账号里）
 - 📝 [Q104](题库.md#q104) Replication and failover groups（干扰项：Snowgrid 是 Snowflake 跨云跨区域技术的名字，不是要配置的功能；Data clean rooms 是合作分析用的）
+- 🆚 **COPY INTO / Replication / Clone / Data Sharing 别混**（2026-12-21 整理）
+
+  | | 在什么之间 | 跨区域 / 跨云 | 结果 | 主要应用场景 | 题眼 |
+  |---|---|---|---|---|---|
+  | **COPY INTO**（79～89 讲） | stage 里的**文件** ↔ **表**：`COPY INTO <table>` 加载，`COPY INTO <location>` 卸载 | 不涉及 | 表里的普通数据，可读写；用自己的仓库 | 外部文件批量加载进表；表导出成文件 | 文件、stage、load / unload |
+  | **Replication**（本讲） | **账号 ↔ 账号**（同一个组织） | ✅ 就是为这个设计的 | secondary **只读**，要 refresh 才同步；付数据传输 + 刷新算力 | **容灾**、跨区域共享、账号迁移；**不是备份**（推导见上） | 别的区域 / 别的云、DR、failover、secondary |
+  | **Clone**（107 讲） | **同一个账号**里 | ❌ | 只复制 metadata，可读写；改了的部分才另占存储 | **开发 / 测试环境**、留快照、取回过去的数据；**不是异地备份**（推导见 107 讲） | 同账号快速复制一份、不多花存储 |
+  | **Data Sharing**（111 讲） | provider 账号 → consumer 账号 | ❌ 只限同区域；跨区域要先 replication 或用 listing | 不复制数据，consumer 只读 | 给合作方、客户、其他部门**实时看**同一份数据 | 给别的账号看数据、不复制 |
 
 ### 存储计费 Storage Billing（110 讲）
 - [ ] **110. Storage Billing**
