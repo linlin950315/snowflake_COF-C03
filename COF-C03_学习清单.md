@@ -1602,9 +1602,9 @@ Data Exchange（116 讲）考试说明里没有。
 
   | 视图 | 粒度 | 内容 |
   |---|---|---|
-  | **TABLE_STORAGE_METRICS** | **每张表** | ACTIVE_BYTES、TIME_TRAVEL_BYTES、FAILSAFE_BYTES、RETAINED_FOR_CLONE_BYTES；**已经删了、还在收费的表也在里面**；Information Schema 里也有 |
-  | STORAGE_USAGE | 整个账号，每天 | 表、内部 stage、Fail-safe 的平均字节数 |
-  | DATABASE_STORAGE_USAGE_HISTORY | 每个数据库，每天 | 数据（含 Time Travel）、Fail-safe 的平均字节数 |
+  | **ACCOUNT_USAGE.TABLE_STORAGE_METRICS** | **每张表** | ACTIVE_BYTES、TIME_TRAVEL_BYTES、FAILSAFE_BYTES、RETAINED_FOR_CLONE_BYTES；**已经删了、还在收费的表也在里面**；Information Schema 里也有 |
+  | ACCOUNT_USAGE.DATABASE_STORAGE_USAGE_HISTORY | 每个数据库，每天 | 数据（含 Time Travel）、Fail-safe 的平均字节数 |
+  | ACCOUNT_USAGE.STORAGE_USAGE | 整个账号，每天 | 表、内部 stage、Fail-safe 的平均字节数 |
 
 - 📝 [Q26](题库.md#q26) 一张表最详细的存储信息 → TABLE_STORAGE_METRICS（干扰项：STORAGE_USAGE 是整个账号的；SHOW TABLES、DESC TABLE 看不到 Time Travel、Fail-safe 的字节数）
 
@@ -1626,7 +1626,7 @@ Data Exchange（116 讲）考试说明里没有。
 - ⭐⭐⭐ [Provider：建 share](https://docs.snowflake.com/en/user-guide/data-sharing-provider)
   - **Share** 是一个有名字的对象，装着：数据库 / schema / 对象上的权限 + 能访问的 consumer 账号
   - 只有 **ACCOUNTADMIN** 或有 **CREATE SHARE** 权限的角色能建 share
-  - 能共享：表、dynamic table、external table、Iceberg 表、**secure view**、secure MV、UDF 等；官方**强烈推荐共享 secure view / secure UDF，不要直接共享表**（Q97）
+  - 能共享：table、dynamic table、external table、Iceberg table、**secure view**、secure MV、UDF 等；官方**强烈推荐共享 secure view / secure UDF，不要直接共享表**（Q97）
   - **SECURE_OBJECTS_ONLY**：默认 TRUE，只能放 secure 对象；设成 FALSE 才能放**非 secure 的 view、UDF**；设了 FALSE 就改不回来（S4 secure view 笔记也写了）
   - **多个数据库**：一个 share 只能对**一个**数据库授 USAGE；secure view 引用了别的数据库时，给 share 授那些数据库的 **REFERENCE_USAGE**（[文档](https://docs.snowflake.com/en/user-guide/data-sharing-multiple-db)，Q113）
   - 也能通过 **database role** 把权限授给 share（S4 已写）

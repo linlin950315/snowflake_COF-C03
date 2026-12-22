@@ -511,15 +511,20 @@ Organization → Account → Database → Schema → 表、视图等。用户、
 
 </details>
 
-**S2-07** 🔴　`1.3`　下面这些对象，哪些属于 Account 级，哪些属于 Schema 级？
-user、role、warehouse、database、share、resource monitor、network policy、table、view、stage、file format、sequence、UDF、stored procedure、pipe、stream、task
+**S2-07** 🔴　`1.3`　下面这些对象，哪些属于 Account 级，哪些属于 Database 级，哪些属于 Schema 级？
+user、role、warehouse、database、share、resource monitor、network policy、schema、database role、table、view、stage、file format、sequence、UDF、stored procedure、pipe、stream、task
 
 <details><summary>答案</summary>
 
 - **Account 级**：user、role、warehouse、database、share、resource monitor、network policy（还有 integration、application）
+- **Database 级**（直接在库里，不在 schema 里）：只有 **schema** 和 **database role**
 - **Schema 级**：table、view、stage、file format、sequence、UDF、stored procedure、pipe、stream、task（还有 ML model）
 
 判断法：名字要写成 `db.schema.对象` 的，是 Schema 级，都是「放在某个数据库里的数据，或处理这些数据的东西」。只写名字、跨所有数据库通用的，是 Account 级：人（user、role）、算力（warehouse）、钱（resource monitor）、门（network policy）、对外（share、integration），再加装数据的柜子（database）。
+
+**区分**：数名字有几段。1 段（`my_share`）= Account 级；2 段（`db.my_schema`、`db.my_db_role`）= Database 级；3 段（`db.schema.my_table`）= Schema 级。Share 要同时指向多个库、发给别的账号，所以是 1 段（Account 级），跟 role 一样是「装权限的容器」。〔Q98 变体 V1、V4 ❌（12-22）〕
+
+**例**：`GRANT USAGE ON DATABASE sales TO SHARE my_share` —— share 名没有库名前缀；`GRANT DATABASE ROLE sales.analyst TO SHARE my_share` —— database role 带库名前缀。
 
 </details>
 
@@ -2360,7 +2365,7 @@ Kafka connector 用的是哪一种？
 
 </details>
 
-**S9-12**　`5.2`　只想共享一张表的一部分行和列，用什么？Share 里能不能放普通（非 secure）的 view？Secure view 引用了另一个数据库的表，要给 share 授什么？
+**S9-12** 🔴　`5.2`　只想共享一张表的一部分行和列，用什么？Share 里能不能放普通（非 secure）的 view？Secure view 引用了另一个数据库的表，要给 share 授什么？
 
 <details><summary>答案</summary>
 
@@ -2368,6 +2373,10 @@ Kafka connector 用的是哪一种？
 - 非 secure 的 view：share 的 **SECURE_OBJECTS_ONLY** 默认 TRUE，只能放 secure 对象；设成 **FALSE** 才能放，设了就改不回来〔[Q94](题库.md#q94) ⚠️〕
 - 一个 share 只能对**一个**数据库授 USAGE；引用的其他数据库授 **REFERENCE_USAGE**〔[Q113](题库.md#q113)〕〔[Q98](题库.md#q98) ⚠️〕
 - 谁能建 share：**ACCOUNTADMIN** 或有 **CREATE SHARE** 权限的角色
+
+**区分**：USAGE = 这个库的对象能**直接**放进 share，一个 share 只能给**一个**库；REFERENCE_USAGE = 其他库，对象**不能直接放**，只能被那个 USAGE 库里的 secure view 引用。CREATE SHARE 默认只有 ACCOUNTADMIN；SYSADMIN（管仓库和库）、SECURITYADMIN（管授权）默认都不能建 share。〔Q98 变体 V2、V3、V6 ❌（12-22）〕
+
+**例**：share 对 SALES 授 USAGE；`SALES.public.v` 是 secure view，join 了 `CRM.public.customers` → 再 `GRANT REFERENCE_USAGE ON DATABASE crm TO SHARE s`。CRM 的表本身不进 share。
 
 </details>
 
