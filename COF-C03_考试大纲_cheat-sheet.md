@@ -1,0 +1,586 @@
+# COF-C03 考试大纲 Cheat Sheet（按 Domain）
+
+依据 [SnowProCoreStudyGuideC03.pdf](SnowProCoreStudyGuideC03.pdf)（Last Updated: July 8, 2026）的 objectives 顺序，内容来自 [S_2](S_2_串成一条线.md) / [S4](S4_必背清单.md) / [S_5](S_5_串成一条线.md) / [S_6](S_6_串成一条线.md) 串成一条线和 [学习清单](COF-C03_学习清单.md)（都按官方文档核对过）。
+**粗体英文** = 考试说明或官方文档的原词。只考 GA 6 个月以上的功能：考试说明写明 **Default warehouse for Notebooks**、**Openflow** 不考。
+
+| Domain（Weighting） | 一条线 |
+|---|---|
+| 1.0 Snowflake AI Data Cloud Features and Architecture（**31%**） | 3 roots：storage / compute 分离、micro-partition 只换不改、object hierarchy 往下继承 |
+| 2.0 Account Management and Data Governance（**20%**） | 一个请求过关：network → authentication → access control → governance → encryption → monitoring |
+| 3.0 Data Loading, Unloading, and Connectivity（**18%**） | files → stage → table（倒过来就是 unload）；batch / file arrival / rows 三种加载 |
+| 4.0 Performance Optimization, Querying, and Transformation（**21%**） | 一条查询：cache → queue → read（pruning）→ compute → diagnose |
+| 5.0 Data Collaboration（**10%**） | micro-partition 不复制 → clone / Time Travel / sharing；跨区域靠 replication / listing |
+
+---
+
+## 总纲：3 个 roots（Domain 1、4、5 都从这里推）
+
+```
+【Cloud services】the "brain": authentication, access control, metadata management, query parsing and optimization
+        │                 → billed only for the portion exceeding 10% of daily warehouse usage
+【Compute】virtual warehouses = MPP compute clusters，各自独立 → per-second billing, 60-second minimum
+        │                 （所有仓库读同一份数据）
+【Database storage】micro-partitions: compressed, columnar → billed on average daily storage, per TB per month
+```
+
+1. **Separation of storage and compute** → 仓库能 resize dynamically、auto-suspend / auto-resume、互不影响；Resource monitors "work for warehouses only" → serverless 的花费用 **Budgets**。
+2. **Micro-partitions 只换不改**（"all of the impacted micro-partitions are re-created"）→ 旧版本留着 = **Time Travel** → 再 7 天 = **Fail-safe**；**zero-copy cloning** 指向同一批 micro-partitions；**stream offset** "is located between two table versions"。
+3. **Organization → Account → Database → Schema → objects**：parameters 往下继承、下层 **override** 上层；**editions** 往上叠。
+
+---
+
+## Domain 1.0: Snowflake AI Data Cloud Features and Architecture（31%）
+
+### 1.1 Describe and use the Snowflake architecture
+
+- 架构名：**hybrid of shared-disk and shared-nothing**。shared-disk = 中央存储所有仓库都能读；shared-nothing = 每个 MPP cluster 在本地存一部分数据来算。
+  - shared-disk 的问题：shared storage 是 **single point of failure**；shared-nothing 的问题：storage 和 compute 绑在一起，不能单独扩。
+- **SaaS / cloud native**：no hardware to select, install, configure, or manage；maintenance and upgrades by Snowflake；**不能 SSH**；不能跑在 on-premises / hosted 私有环境。Cloud platforms：**AWS / Azure / GCP**。
+- **Cloud Services layer**：**authentication**、**access control**、**metadata management**、**query parsing and optimization**、**infrastructure management**。⚠️ metadata 描述 storage 里的数据，但归 **Cloud Services** 管。
+- **Compute layer**（课程 / 题库叫 **Query Processing layer**）："Warehouses are required for queries, as well as all **DML operations, including loading data into tables**"。判断法：用 CPU 处理数据的 → Compute；管理、记账、认人 → Cloud Services。
+- **Database storage layer**：structured / semi-structured / unstructured 都存成 **compressed, columnar** 格式；用户看不到、不能直接访问。
+- Billing 三类：**compute**（warehouses + serverless features + cloud services 超过 10% 的部分）/ **storage**（compressed, average daily, per TB per month）/ **data transfer**（ingress 免费，**egress** 收费）。
+
+**Compare and contrast the different Snowflake editions**（高版本包含低版本全部功能）
+
+| Edition | 记住 |
+|---|---|
+| **Standard** | Time Travel **up to 1 day**；Automatic Clustering 也能用 |
+| **Enterprise** | 「多·久·快·藏」：**multi-cluster warehouses**、**up to 90 days** Time Travel、**materialized views / Search Optimization / Query Acceleration**、**column-level security**（masking）＋ row access policies、tag-based masking、ACCESS_HISTORY、data lineage、**periodic rekeying**、privacy policies |
+| **Business Critical** | **Tri-Secret Secure**、**PrivateLink**、HIPAA / PCI DSS、**failover groups**、**Client Redirect**、account object replication |
+| **Virtual Private Snowflake (VPS)** | 最高版本；"does not share any **hardware resources** with accounts outside the VPS"；**dedicated metadata store and pool of compute resources** |
+
+### 1.2 Use Snowflake interfaces and tools
+
+| 工具 | 原文要点 |
+|---|---|
+| **Snowsight** | web interface；worksheets、加载向导（每个文件最大 **250 MB**、一次最多 **250 files**）；**PUT / GET 不能在 Snowsight worksheets 里跑** |
+| **Snowflake CLI**（`snow`） | "**create, manage, update, and view apps**"：Streamlit、Native Apps、Snowpark；也能跑 SQL；新工作首选。Templating：**STANDARD** `<% var %>` + **LEGACY** `&var` 默认启用，**JINJA** `{{ var }}` 要手动开。连接写在 `config.toml` / `connections.toml`；Linux / macOS / Windows |
+| **SnowSQL** | "**a legacy command-line client**"；跑 SQL、PUT / GET、load / unload |
+| **IDE integrations (Visual Studio Code)** | VS Code extension 读 **`connections.toml`** |
+| Workspaces + Git | **edit, commit, and push files**（Streamlit、notebook 文件也行）；只克隆进来的 Git repository 对象不能 commit |
+
+### 1.3 Differentiate Snowflake object hierarchy and types
+
+- **Organization and account objects**：Organization（**ORGADMIN**，文档说之后改用 **GLOBALORGADMIN**）→ Account。**Account identifier** 推荐 **`orgname-accountname`**，旧写法 **account locator**。Account 是**最强的 isolation boundary**（部门要隔离 + 统一管理 → 一个 Organization 下多个 Account）。
+- **Account-level**：user、role、warehouse、database、share、resource monitor、network policy、integration。
+- **Schema-level**（要写成 `db.schema.object`）：table、view、stage、file format、sequence、UDF、stored procedure、pipe、stream、task。
+- **Securable object** = "An entity to which access can be granted"；user / role 是 grantee，不是 securable object。
+
+| Database object | 原文要点 |
+|---|---|
+| **Stages** | 文件存放位置：internal / external（详见 3.1） |
+| **Tables / Views** | 见 1.5 |
+| **User-Defined Functions (UDFs)** | **scalar**（一行 → 一个值）、**UDTF**（一行 → 多行，`TABLE(...)`）、**UDAF**（多行 → 一个值，只有 Python）；必须 return a value，不能 DDL / DML；SQL UDF 可引用 "**table, view, or other function**"；handler：SQL、JavaScript、Python、Java、Scala |
+| **Stored procedures** | 用 `CALL`，能 DDL / DML；默认 **owner's rights**，可改 **caller's rights**（`EXECUTE AS CALLER`） |
+| **File formats** | 见 3.1 |
+| **Pipes** | 装一条 COPY INTO 的对象（Snowpipe，见 3.2） |
+| **Shares** | 见 5.2 |
+| **Sequences** | 生成 unique numbers，**not gap-free** |
+| **ML models** | Snowflake ML / ML Functions 训练出的模型实例，产生存储费用 |
+| **Applications** | **Native App** 装进 consumer 账号后的对象（见 5.3） |
+
+**Session and context variables / Parameter hierarchy / Parameter precedence**
+- 三类 parameters：**Account**（只能在账号级设）/ **Session**（Account → User → Session）/ **Object**（Account → Database → Schema → Table）。
+- **lower level overrides higher level**：database `DATA_RETENTION_TIME_IN_DAYS = 10`、schema `= 5` → 新表 **5 天**。
+- Context functions：`CURRENT_ROLE()` 只返回 **primary role**；`IS_ROLE_IN_SESSION()` 看 role hierarchy 和 secondary roles；share 里 `CURRENT_ROLE` / `CURRENT_USER` 返回 NULL，用 `CURRENT_ACCOUNT`。
+
+### 1.4 Configure virtual warehouses
+
+**Types**
+- **Standard (Gen 1 and Gen 2)**：Gen2 = 更快的硬件，只用于 standard warehouse。
+- **Snowpark-optimized**：每个节点 **more memory**（默认 **16x**），适合 **memory-intensive** 的 Snowpark / ML training。不是更便宜，也不是并发更高。
+- 1 size up = 资源和 credits **翻倍**：XS 1 / S 2 / M 4 / L 8 / XL 16 credits per hour。L × 4 h = 32；3 个 M cluster × 1 h = 12。
+- **Resizing**：正在跑的查询**不受影响**；新资源只给 queued 和之后的查询。
+
+**Scaling policies**（multi-cluster，**Enterprise**）
+
+```
+MIN_CLUSTER_COUNT = MAX → Maximized mode：一开就全开，没有 scaling policy
+MIN < MAX              → Auto-scale mode：
+   ├ Standard（default）：一有 queuing 就加 cluster → "prevent / minimize queuing"
+   └ Economy：预计新 cluster 能忙满 6 minutes 才加 → "conserve credits"，可以排一会儿队
+```
+
+- **mode** 回答「会不会变」，**policy** 回答「什么时候加」。
+
+**Warehouse type and configurations based on use cases / Best practices**
+
+| 症状 / workload | 选 | 别选 |
+|---|---|---|
+| **Complex queries**：一条查询慢、**bytes spilled** | **Scale up**（size up）或分小批 | scale out |
+| **High concurrency**：BI and reporting 用户多、**queuing** | **Scale out**（multi-cluster, Auto-scale + Standard） | scale up、QAS |
+| **Data loading** + **Ad-hoc queries** + BI 挤在一个仓库 | **separate warehouses per workload**（**Different teams** 也各用各的） | 改 multi-cluster |
+| 挂起后第一条查询慢 | 调长 **AUTO_SUSPEND**（warehouse cache 被清空了） | 变大、加 cluster |
+| 负载下降 | **Scale down / Scale in**，空闲就 **Auto-Suspend** | — |
+
+- 默认值：**AUTO_SUSPEND 600** 秒、**AUTO_RESUME TRUE**、**INITIALLY_SUSPENDED FALSE**、**MAX_CONCURRENCY_LEVEL 8**、**STATEMENT_TIMEOUT_IN_SECONDS 172800**（2 天）。
+- AUTO_SUSPEND 太短也浪费：每次 resume 至少收 60 秒。性质相近（**homogeneous**）的查询放同一个仓库。
+
+### 1.5 Explain Snowflake storage concepts
+
+**Micro-partitions**
+- **50–500 MB uncompressed**；columnar；"**derived automatically**"，用户不能定义。
+- 每个记着每列的 **range of values (min / max)** 和 **number of distinct values** → **pruning**、`COUNT(*)` 不用仓库（**Metadata-based Result**）；DML 也 "take advantage of the underlying micro-partition metadata"。
+
+**Data clustering（聚类）**
+- **Natural clustering**：数据在 micro-partitions 之间的分布，由**加载顺序**决定。
+- **Clustering depth**：查一个值平均要扫几个重叠的 micro-partitions；**越小越好**；空表 = 0。
+- **Clustering key**：**one or more columns or expressions**；适合 **multi-terabyte** 的大表、按 key 过滤 / 排序的查询。**Automatic Clustering** 是 serverless，Standard 就有；clustering metadata 按**每张表**记录。
+
+**Table types**
+
+| Table | Time Travel | Fail-safe | 要点 |
+|---|---|---|---|
+| **Permanent** | 0–1 天（Standard）/ **0–90 天**（Enterprise） | **7 天** | `SHOW TABLES` 的 kind 显示 **TABLE** |
+| **Temporary** | 0–1 天 | 无 | 只活在 **session** 里（JP：仮テーブル） |
+| **Transient** | 0–1 天 | **无** | 跨 session 存在到被 drop；省 CDP 存储费（JP：一時テーブル） |
+
+- **Apache Iceberg™**：**open table format**：**ACID transactions**、**schema evolution**、**hidden partitioning**、**table snapshots**；数据通常在你的云存储（**external volume**）；catalog = Snowflake 或 external（Glue、**Snowflake Open Catalog** = "a managed service for **Apache Polaris**"）。
+- **External**：数据在 external stage 的文件里；Snowflake **只存 file-level metadata**；read-only。
+- **Dynamic**：写一条查询，Snowflake 按 **TARGET_LAG** 自动刷新（见 3.2）。
+
+**View types**
+- **Standard**：只存查询，每次现算。
+- **Materialized**：存结果、Snowflake 后台维护（serverless，花 credit）；**只能查一张表**（不能 join、不能 window function）；**Enterprise**。
+- **Secure**：藏起 view definition，**可能更慢**；standard 和 materialized view 都能设成 secure；share 默认只能放 secure object。
+
+### 1.6 Explain AI/ML and application development features
+
+| Feature | 原文一句话 | 题眼 |
+|---|---|---|
+| **Snowflake Notebooks** | Snowsight 里的 cell-based 开发环境：**SQL / Python / Markdown** cells | 交互式写 SQL + Python |
+| **Streamlit in Snowflake** | "securely **build, deploy, and share** Streamlit apps" | 做 web app / 界面 |
+| **Snowpark** | DataFrame API；**Java, Python, Scala**；**lazy evaluation**，计算 pushdown 到 Snowflake，不用另建 cluster | 写代码处理数据（不是 SQL Scripting） |
+| **Snowflake Cortex – AI SQL functions** | 在 SQL 里调 LLM：**AI_COMPLETE、AI_SENTIMENT、AI_TRANSLATE、AI_EXTRACT、AI_CLASSIFY**、**AI_PARSE_DOCUMENT**（旧名 `SNOWFLAKE.CORTEX.*`）；要 **SNOWFLAKE.CORTEX_USER** database role | 调大模型处理文本 / 图片 / 文档 |
+| **Cortex Search** | "low-latency, high-quality **fuzzy search**"；**hybrid**（vector + keyword + semantic reranking）；`CREATE CORTEX SEARCH SERVICE`；常用于 **RAG** | 搜非结构化文本 |
+| **Cortex Analyst** | fully managed，业务用户用 **natural language** 问 **structured data**；生成 SQL；**REST API**；依赖 **semantic view** | 自然语言查表 |
+| **Snowflake ML**（ML Functions） | **Forecasting**、**Anomaly Detection**、**Classification**、**Top Insights** | 不写代码做预测 / 找异常原因 |
+
+---
+
+## Domain 2.0: Account Management and Data Governance（20%）
+
+一个请求从外往里过关（S4 主线）：
+
+```
+① Network policy      从哪来？                ← 2.1
+② Authentication      你是谁？                ← 2.1
+③ RBAC + DAC          能碰哪些对象？          ← 2.1
+④ Governance policies 对象里能看到哪些数据？  ← 2.2
+⑤ Encryption          存放时一直加密          ← 2.2
+⑥ Monitoring          事后谁做了什么、花了多少 ← 2.2 / 2.3
+```
+检查顺序：**network policy → authentication policy → password policy → session policy**。
+
+### 2.1 Explain Snowflake security model and principles
+
+**Role-Based Access Control (RBAC) + Discretionary access control (DAC)**
+- RBAC：privileges 授给 **roles**，roles 授给 users。DAC：每个对象有 **owner**，owner 可以 grant access。
+- `GRANT ROLE X TO ROLE Y` → Y 是上层，**继承** X 的权限。
+- **Securable object hierarchy**：Organization → Account → Database → Schema → schema objects。
+- **Managed access schema**：对象 owner 失去 grant 能力，只有 **schema owner** 或有 **MANAGE GRANTS** 的角色能授权。
+- **Future grants**：授给需要访问的角色；schema 级和 database 级都有时 **schema-level 优先**；`ON ALL TABLES` 只管已有的。
+
+**System-defined roles**
+
+| Role | 原文要点 |
+|---|---|
+| **ORGADMIN** | organization-level operations |
+| **ACCOUNTADMIN** | top-level；包含 SYSADMIN + SECURITYADMIN；只给少数人；ACCOUNT_USAGE 默认只有它能查 |
+| **SECURITYADMIN** | **MANAGE GRANTS**，全局管授权 |
+| **USERADMIN** | **CREATE USER / CREATE ROLE** |
+| **SYSADMIN** | 建 warehouses、databases；**custom roles 要授给 SYSADMIN** |
+| **PUBLIC** | 自动授给所有 users 和 roles |
+
+**Functional roles**
+- **Account roles**：普通角色，可在 session 里激活。
+- **Database roles**：作用范围是一个数据库；**不能直接在 session 激活**，要授给 account role；可授给 share。
+- **Custom roles**：自己建，挂到 SYSADMIN 下。
+- **Secondary roles**：**1 primary role + 多个 secondary roles**，不用切换就能同时用多个角色的权限；**CREATE 只看 primary role**，新对象 owner = primary role。
+
+**Network Policies**
+- 管 **inbound** 访问（Snowflake service 和 internal stage）；激活到 account / user / security integration 才生效。
+- **allowed list / blocked list**，冲突时 **blocked 优先**。优先级 **security integration > user > account**（越具体越优先，不合并）。
+- **Network rules** 只是把地址分组，放进 policy 才生效。考试答 **IPv4**。
+
+**Authentication**
+
+| 谁 | 用什么 | 原文要点 |
+|---|---|---|
+| 真人 | password + **Multi-Factor Authentication (MFA)** | 第二因子：**passkey**、**authenticator app (TOTP)**、**Duo**；没有 email code |
+| 公司统一登录 | **Federated Authentication / Single Sign-on (SSO)** | **SAML 2.0**；external **IdP** 认证，Snowflake 是 **SP** |
+| 应用 | **OAuth** | **Snowflake OAuth** / **External OAuth** |
+| service user、脚本 | **Key-pair authentication** | RSA 最少 **2048-bit**；private key 建议 encrypted；rotation 用 `RSA_PUBLIC_KEY` / `RSA_PUBLIC_KEY_2` 两个槽 |
+
+- **Authentication policy**：规定允许的 authentication methods、clients、是否强制 MFA；user-level 覆盖 account-level。
+
+**Account identifiers**：`orgname-accountname`（preferred）/ account locator。
+
+**Logging and tracing**
+- 收集 UDF、stored procedure 等 handler code 的 **log messages / trace events / metrics**，存进 **event table**（默认 **SNOWFLAKE.TELEMETRY.EVENTS**）。
+- **LOG_LEVEL**、**TRACE_LEVEL**、**METRIC_LEVEL**；多处都设了，用 **most verbose** 的那个；serverless 计费。
+
+### 2.2 Define data governance features and how they are used
+
+**Data masking**
+
+| 要藏什么 | 用什么 | 要点 |
+|---|---|---|
+| 某些 rows | **Row access policy**（**Row-level security**） | Enterprise；限制 SELECT / UPDATE / DELETE / MERGE 选中的行，**不挡 INSERT**；以 **policy owner** 的角色执行 |
+| 列的 values | **Masking policy**（**Column-level security**） | Enterprise；query time 按条件遮，存的数据不变 |
+| 列的 values（加载前换掉） | **External Tokenization**（column-level security 的一种） | 第三方 tokenization；不支持 Secure Data Sharing |
+| view definition | **Secure view** | 可能更慢 |
+
+- 同一张表两种 policy 并存：**row access policy 先执行**。
+- ⚠️ masking policy 里 `CURRENT_ROLE()` 只看 primary role：ACCOUNTADMIN **不会自动看到明文**，CASE 不命中就走 ELSE。
+
+**Object tagging**：给对象 / 列打 tag 来**跟踪敏感数据**，本身不遮；一个对象最多 **50** 个 tag；**tag-based masking**（Enterprise）= 带这个 tag 的列自动套 masking policy，直接绑在列上的 policy 优先。
+
+**Privacy policies**：schema-level 对象，把 **privacy budget** 关联到用户；**differential privacy** = 在结果里加 **noise**，没法反推某一个人；Enterprise。相关的 **aggregation policy**（每组至少 MIN_GROUP_SIZE）、**projection policy**（列不能出现在 SELECT 结果里）。
+
+**Trust Center**："**evaluate, monitor, and reduce potential security risks**"；**scanners** 打包成 **scanner packages**：**Security Essentials**（默认开、关不掉、免费）、**CIS Benchmarks**、**Threat Intelligence**（默认关、serverless 收费）；结果分 **violations**（配置改好前一直在）和 **detections**（一次性事件）。
+
+**Encryption key management**
+- **end-to-end encryption**：传输 TLS，存储也加密。**hierarchical key model** 4 层：root key → account master key → table master key → file key。
+- **Key rotation：every 30 days**：新数据用新 key 加密，**retired key 只用来 decrypt**。
+- **Periodic rekeying：retired 超过 1 年**的 key，数据用新 key **re-encrypt**，旧 key **destroyed**；Enterprise，`PERIODIC_DATA_REKEYING`。
+- **Tri-Secret Secure**：Snowflake-maintained key + **customer-managed key** → composite master key；**Business Critical**；客户撤销 key 即切断访问。
+
+**Alerts**：schema-level 对象 = **condition + action + schedule**；创建后**默认 suspended**，要 `RESUME`；省略 WAREHOUSE = serverless。
+**Notifications**：只负责发消息（email、cloud queue、webhook），用 **notification integration**。
+
+**Data replication and failover**：见 5.1（failover groups 要 **Business Critical**）。
+
+**Data lineage**
+- **ACCESS_HISTORY**（ACCOUNT_USAGE，Enterprise）：每条语句读了哪些对象 / 列、写了哪些对象；`direct_objects_accessed`（SQL 里直接写的）vs `base_objects_accessed`（底层真实来源）；改表结构前的 **impact analysis**、column lineage。
+- **Snowsight data lineage**：图形化看 upstream / downstream 和 column-level lineage；Enterprise。
+- `SHOW GRANTS` = 授权关系；谁真的读过 → ACCESS_HISTORY。
+
+### 2.3 Explain monitoring and cost management
+
+**Resource Monitors**
+- 到阈值的 actions：**Notify** / **Notify & Suspend**（等正在跑的查询完成）/ **Notify & Suspend Immediately**（取消正在跑的查询）。
+- "**Resource monitors work for warehouses only**"：靠挂起仓库刹车，管不了 Snowpipe、Automatic Clustering、MV maintenance 等 serverless。
+- **只有 ACCOUNTADMIN 能建**；account-level 最多一个；一个仓库只能挂一个 monitor。
+
+**Budgets**（对比记）：会 **forecast**、管得到 **serverless**、能按 **tag** 分组，本身只发通知；**account budget**（整个账号）/ **custom budget**（选对象或按 tag）。
+
+**Cost and warehouse monitoring / Calculating virtual warehouse credit usage**
+- credits = size 的 credits/hour × 运行时间（per-second、每次 resume 最少 60 秒）× 运行中的 cluster 数。
+- Cloud services 只收超过当天 warehouse 用量 **10%** 的部分；serverless（QAS、Snowpipe、clustering、MV）单独计。
+- **QUERY_ATTRIBUTION_HISTORY**：每条查询的 compute credits；按部门分摊成本时配合 **object tag / query tag**。
+
+**ACCOUNT_USAGE schema**
+
+| | **ACCOUNT_USAGE**（SNOWFLAKE database） | **INFORMATION_SCHEMA** |
+|---|---|---|
+| 范围 | 整个账号 | 单个数据库 |
+| Latency | 多数约 2 小时（45 分钟～3 小时）；QUERY_HISTORY 最长 **45 分钟** | 无 |
+| Retention | **1 年（365 天）** | 7 天～6 个月 |
+| Dropped objects | **包含** | 不含 |
+
+- 默认只有 **ACCOUNTADMIN** 能查；下放用 `GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE` 或 SNOWFLAKE database roles（如 **USAGE_VIEWER**）。
+
+---
+
+## Domain 3.0: Data Loading, Unloading, and Connectivity（18%）
+
+```
+Loading:   local file →(PUT)→ stage →(COPY INTO <table>)→ table
+Unloading: table →(COPY INTO <location>)→ stage →(GET)→ local file
+```
+
+| 方式 | 数据单位 | 算力 | Load metadata | ON_ERROR 默认 |
+|---|---|---|---|---|
+| **Bulk loading**（COPY INTO） | stage 里的一批 files | 你的 warehouse | 表上 **64 days** | **ABORT_STATEMENT** |
+| **Snowpipe** | files，一到就加载（约 1 分钟内） | **serverless** | pipe 上 **14 days** | **SKIP_FILE** |
+| **Snowpipe Streaming** | **rows**，不落文件（约 5 秒可查） | serverless | offset token | — |
+
+### 3.1 Perform data loading and unloading
+
+**File formats**
+- **TYPE**：**CSV**（default）、JSON、AVRO、ORC、PARQUET、XML；加载和卸载都用。经常用同一种格式 → **named file format** 对象。
+- 优先级：**COPY statement > stage definition > table definition**（不叠加）。
+- 常考 options：**SKIP_HEADER**、**PARSE_HEADER**、**FIELD_DELIMITER**、**FIELD_OPTIONALLY_ENCLOSED_BY**、**NULL_IF**（字符串 → SQL NULL；卸载时反过来）、**EMPTY_FIELD_AS_NULL**、**ERROR_ON_COLUMN_COUNT_MISMATCH**、**COMPRESSION = AUTO**。
+- 半结构化：**STRIP_OUTER_ARRAY**（外层大数组拆成多行）、**STRIP_NULL_VALUES**、**MATCH_BY_COLUMN_NAME**、**INFER_SCHEMA** + `USING TEMPLATE`（不支持 XML）。
+
+**Create and use stages**
+
+| **Internal stages** | 写法 | 要点 |
+|---|---|---|
+| **User stage** | `@~` | 每个用户自动有；不能改、删、授权；不能设 file format |
+| **Table stage** | `@%table` | 每张表自动有；不是单独对象；不能授权 |
+| **Named stage** | `@name` | schema object；能授权、能设 file format；最灵活 |
+
+- **External stages**：指向 S3 / GCS / Azure（哪个云的账号都能用）；认证放进 **storage integration**，stage 上不写 credentials；archival storage（如 Glacier）读不了。
+- **PUT**（local → internal stage，自动 gzip + 加密）/ **GET**（internal stage → local）都**不能对 external stage**，也**不能在 Snowsight worksheets 里跑**；**LIST** / **REMOVE** 内外都行。
+- **Server-side encryption**：internal stage = **SNOWFLAKE_FULL**（default，client-side + server-side）/ **SNOWFLAKE_SSE**（只有 server-side；要用 URL 访问文件时选它）；建好不能改。external = AWS_SSE_S3 / AWS_SSE_KMS / GCS_SSE_KMS / AZURE_CSE 等。
+- **Directory tables**：叠在 stage 上的 implicit object，记录 stage 的 **file catalog**（path、size、last modified、FILE_URL）；`DIRECTORY = (ENABLE = TRUE)`；手动 `ALTER STAGE … REFRESH`，external stage 能 **AUTO_REFRESH**；可在 stage 上建 **stream** 做文件处理 pipeline。
+
+**COPY INTO command**
+- 挑文件：**FILES**（最多 1,000 个，**fastest**）/ path prefix / **PATTERN**（regex，**slowest**）。
+- **Load metadata**（64 days）：同一文件再 COPY 会**跳过** → 每天跑同一条 COPY 只加载新文件。再加载：**FORCE = TRUE**、**TRUNCATE**（清掉 load metadata；**DELETE 不清**）、或改文件。**LOAD_UNCERTAIN_FILES** = 状态不明的也加载。
+- 其他：**PURGE**（成功后删 stage 文件）、**SIZE_LIMIT**、**TRUNCATECOLUMNS / ENFORCE_LENGTH**。
+- **Transforming data during a load**：列重排、省略列、cast、标量函数 ✔；**WHERE、FLATTEN、JOIN、GROUP BY ✘**。
+- 文件大小：**100–250 MB compressed**；大文件拆小（一个文件没法并行）。
+
+**Error handling options**
+- **ON_ERROR**：**ABORT_STATEMENT** / **CONTINUE** / **SKIP_FILE** / `SKIP_FILE_n` / `'SKIP_FILE_n%'`。
+- **VALIDATION_MODE**：只检查、**不加载**（RETURN_n_ROWS / RETURN_ERRORS / RETURN_ALL_ERRORS）；有 transformation 时不能用。
+- **VALIDATE** function：加载**之后**返回某次 COPY（query ID 或 `_last`）的**所有错误**。
+
+**Unloading**（COPY INTO \<location\>，要运行中的仓库）
+- 格式只有 **CSV / JSON / Parquet**；JSON 只能从 VARIANT 卸载；来源可以是任意 SELECT（含 JOIN）。
+- **SINGLE**（default FALSE = 并行写多个文件）、**MAX_FILE_SIZE**（default **16 MB**，最大 **5 GB**）、**OVERWRITE**、**INCLUDE_QUERY_ID**（不能和 OVERWRITE / SINGLE = TRUE 一起）、**HEADER = TRUE**（带列名）、Parquet 列类型用 **CAST / `::`**。
+
+### 3.2 Perform automated data ingestion
+
+**Snowpipe**
+- **Pipe** = 装一条 COPY 的对象；触发：**auto-ingest**（cloud event notification，external stage）或 **REST API**（internal stage 也行）。
+- 14 天内同路径同名文件不再加载；不保证顺序；暂停 `PIPE_EXECUTION_PAUSED`，超过 14 天变 **stale**；`ALTER PIPE … REFRESH` 只补 7 天内的文件。
+- 费用 serverless → Resource monitor 管不了，用 **Budget**。
+
+**Snowpipe streaming**
+- **client application → channel → pipe → table**；不经过 stage 文件。Client：**Java SDK、Python SDK、Kafka connector、REST API**。
+- **offset token** → **exactly-once delivery**；同一 channel 内按 **submission order**；**schema evolution** 只支持标准表。
+- 文件 + 分钟级 → Snowpipe；rows + 低延迟 → Snowpipe Streaming。
+
+**Streams**（CDC：表的变化）
+- stream = 表版本之间的书签（offset）。**standard**（insert / update / delete）、**append-only**（只记 insert，Snowflake 自己的表）、**insert-only**（external table、外部 catalog 的 Iceberg）。
+- 书签所在版本超出 retention → **stale**（retention 不足 14 天时自动延长到最多 **14 days**，`MAX_DATA_EXTENSION_TIME_IN_DAYS`）；`CREATE OR REPLACE` 源表 → stale；rename → 不 stale；一张表可建多个 stream；stage 上只能建在 directory table 上。
+
+**Tasks**
+- 新建是 **suspended**，要 `ALTER TASK … RESUME`；**serverless** 或 **user-managed** warehouse；`WHEN SYSTEM$STREAM_HAS_DATA` 没数据就不跑；**task graph (DAG)** 的依赖要你自己串。
+
+**Dynamic tables**
+- 写一条查询，Snowflake 自动刷新、**自己理清依赖**；刷新用**你指定的 warehouse**。
+- **TARGET_LAG**（最小 **60 seconds**；**DOWNSTREAM** = 跟着下游刷新）；**REFRESH_MODE**：**AUTO**（default，建表时定）/ **INCREMENTAL**（算不出增量就报错，如普通 LATERAL JOIN、EXCEPT / INTERSECT / MINUS、UDTF）/ **FULL**；**INITIALIZE**：**ON_CREATE**（default）/ **ON_SCHEDULE**。
+
+| 题眼 | 选 |
+|---|---|
+| 多表 join 结果要自动保持新鲜、不想自己写调度 | **Dynamic table** |
+| 只处理变化的行、自定义 MERGE、SCD Type 2 | **Stream + Task** |
+| 一张表上的重聚合、永远最新 | **Materialized view** |
+
+**Openflow**：全面 GA 前不考。
+
+### 3.3 Identify the different Snowflake connectors and integrations
+
+- **Snowflake drivers**：**JDBC、ODBC、Python、Node.js、Go、.NET、PHP**。
+- **Snowflake connectors**：如 **Kafka connector**（读 Kafka topic 写进表，用 Snowpipe Streaming）。
+- **Integrations**（规定能连谁、怎么连；密码 / token 放进 **secret**）：
+
+| 要连 | Integration |
+|---|---|
+| 云存储（external stage） | **Storage integration** |
+| **Git** 仓库、外部 API | **API integration**（+ secret） |
+| OAuth、SAML2、SCIM | **Security integration** |
+| email、queue、webhook | **Notification integration** |
+
+- ⚠️ 用 personal access token 连 Git：文档 = **API integration + secret**（题库给 security integration，记文档）。
+
+---
+
+## Domain 4.0: Performance Optimization, Querying, and Transformation（21%）
+
+一条查询经过的地方（S6 主线：能不用仓库就不用；必须用就少排队、少读、少算）：
+
+```
+① Cloud services：result cache / metadata 能直接回答吗？  ← 4.3
+② Warehouse：要不要 queuing？                           ← 4.1
+③ Read：pruning 跳过 micro-partitions；warehouse cache   ← 4.1 / 4.2 / 4.3
+④ Compute：exploding joins、spilling、QAS、MV            ← 4.1 / 4.2
+⑤ 返回结果，存进 result cache
+⑥ Diagnose：Query Profile / Query insights / ACCOUNT_USAGE ← 4.1
+```
+
+### 4.1 Evaluate query performance
+
+**Query Profile / Query insights**
+
+| Problem | 在哪看出来 | 对策 |
+|---|---|---|
+| **Bytes spilled to storage** | Statistics 里 spilling：先 **local storage** 再 **remote storage**（更慢） | **scale up**、分小批；加 cluster 没用 |
+| **Inefficient pruning** | TableScan 的 **Partitions scanned ≈ Partitions total** | **clustering key** |
+| **Exploding joins** | **Join operator** 输出行数远多于输入（如 10,000 × 5,000 = 50,000,000） | 补上 / 改正 join condition |
+| **Queuing** | **QUEUED_OVERLOAD_TIME** | **multi-cluster**（scale out）或另开仓库 |
+
+- **Query Profile**：一条查询，细到 **operator**；最耗时的看 **Most Expensive Nodes**。
+- **Query insights**（QUERY_INSIGHTS）：Snowflake 直接指出问题和改法。
+
+**SNOWFLAKE.ACCOUNT_USAGE views**
+- **Query history**（QUERY_HISTORY）：每条查询一行，保留 365 天，latency 最长 **45 minutes**；看不到 operator。
+- **Query attribution**（QUERY_ATTRIBUTION_HISTORY）：每条查询的 compute credits。
+
+**Workload management best practices**：**Grouping similar workloads**：homogeneous 查询放同一个仓库，loading / BI / ad-hoc 分开（见 1.4）。
+
+### 4.2 Optimize query performance
+
+| 慢在哪 | 选 | Edition |
+|---|---|---|
+| 大表按范围 / 不等式过滤，读太多 | **Clustering keys** / Automatic Clustering（重排表本身，不另占存储） | Standard |
+| 大表、**high cardinality** 列上的 **point lookup**（只返回几行）；substring / semi-structured / geospatial | **Search optimization service**（另建 **search access path**） | Enterprise |
+| 同一个重聚合反复算；结果小、基表少变、单表 | **Materialized views** | Enterprise |
+| 个别大查询扫描量大（**large scans + selective filters / aggregation**） | **Query acceleration service** | Enterprise |
+
+- 一句话：clustering 和 SOS 让查询**少读**，MV 让查询**少算**。
+- **QAS**：把 scan + filter / aggregation 交给 serverless 资源；支持 **SELECT、INSERT、CTAS、COPY INTO \<table\>**（**没有 DELETE**）；**QUERY_ACCELERATION_MAX_SCALE_FACTOR** default **8**；**临时**借，跑完就还。
+
+### 4.3 Use Snowflake caching
+
+| | **Query result cache** | **Metadata cache** | **Warehouse cache** |
+|---|---|---|---|
+| 存什么 | query results | micro-partition statistics | 读过的 table data（local SSD） |
+| 在哪 | Cloud services | Cloud services | warehouse |
+| 要仓库吗 | 不要 | 不要 | 要 |
+| 失效 | **24 hours** 没人用就过期；每复用一次重新计时，最长 **31 days**；**underlying data 一变就失效** | 一直可用 | **warehouse suspended 就清空** |
+| 换用户 / 换仓库 | 能用（角色有权限） | 能用 | 换仓库就用不上 |
+
+- 都是自动的；result cache 可用 `USE_CACHED_RESULT` 关。
+- ⚠️ 「最少保留多久」= 24 hours；「一直复用、什么时候失效」= 数据变了（或满 31 天）。
+
+### 4.4 Perform data transformation techniques
+
+**Using data**
+
+| | 怎么存、怎么用 |
+|---|---|
+| **Structured** | 普通表 + 标准 SQL；structured ARRAY / OBJECT / MAP 声明元素类型 |
+| **Semi-structured** | **VARIANT**（单值最大 **128 MB**）/ **OBJECT** / **ARRAY**；`col:key.subkey`、`[index]`（从 0 开始）；`::type` cast；**column names are case-insensitive, key names are case-sensitive** |
+| **Unstructured** | 文件放 stage；**directory table**；URL；UDF / AI functions 处理 |
+
+- Semi-structured functions：**PARSE_JSON**、**OBJECT_CONSTRUCT**、**ARRAY_CONSTRUCT**、**ARRAY_AGG**、**GET**、**GET_PATH**（`:` 是它的简写）、**FLATTEN**（+ **LATERAL**；输出 SEQ / KEY / PATH / INDEX / VALUE / THIS）、**TYPEOF**。
+- VARIANT 里最好拆成单独列的：**dates and timestamps as strings**、**numbers within strings**、**arrays**。SQL NULL ≠ JSON null。
+- Unstructured URLs：
+
+| | **Scoped URL** | **File URL** | **Pre-signed URL** |
+|---|---|---|---|
+| 函数 | BUILD_SCOPED_FILE_URL | BUILD_STAGE_FILE_URL | GET_PRESIGNED_URL |
+| 有效期 | **24 hours** | **permanent** | 自己设 |
+| 谁能用 | **只有生成它的用户** | 有 stage 权限的角色 | **拿到链接的任何人，不用登录** |
+
+**Aggregate functions**：多行 → 一行；忽略 NULL。Estimation：**APPROX_COUNT_DISTINCT**（**HyperLogLog**）、**MINHASH + APPROXIMATE_SIMILARITY**、**APPROX_TOP_K**、**APPROX_PERCENTILE**（t-Digest）；**_ACCUMULATE → _COMBINE → _ESTIMATE** 做增量。
+
+**Window functions**：**不合并行**，每行一个结果；`OVER (PARTITION BY … ORDER BY … frame)`；**RANK**（1,2,3,3,**5**）/ **DENSE_RANK**（1,2,3,3,**4**）/ **ROW_NUMBER**（1–5）；按窗口函数结果过滤用 **QUALIFY**。
+
+**Applying SQL for query optimization**
+- **TRY_** functions（TRY_CAST、TRY_TO_DATE）：转不了返回 **NULL**，不报错。
+- **SAMPLE / TABLESAMPLE**：**BERNOULLI / ROW**（default，按行；能 `N ROWS`）vs **SYSTEM / BLOCK**（按块，更快；能 **SEED / REPEATABLE**）。
+- 剪枝友好的过滤、用 cache、避免 exploding joins：见 4.1–4.3。
+
+---
+
+## Domain 5.0: Data Collaboration（10%）
+
+### 5.1 Explain data collaboration and protection
+
+**Time Travel**
+- **DATA_RETENTION_TIME_IN_DAYS**：default **1**；0 = 关掉；Permanent 在 Enterprise 起 **0–90**；transient / temporary 0–1。
+- **AT / BEFORE**：**TIMESTAMP**、**OFFSET**（秒，负数）、**STATEMENT**（query ID）；**UNDROP** TABLE / SCHEMA / DATABASE（view、MV 不行；同名对象存在会失败）。
+- **MIN_DATA_RETENTION_TIME_IN_DAYS**（account）设下限，实际 = 两者取大。
+
+**Fail-safe**：Time Travel 结束后 **7 days**，**not configurable**；只有 **permanent** 表有；"**for use only by Snowflake**"，只能找 **Snowflake Support**，best effort。Time Travel + Fail-safe = **Continuous Data Protection (CDP)**，都占存储费 → 短命表用 **transient**。
+
+**Cloning**（**zero-copy**）
+- 只复制 metadata，指向同一批 micro-partitions → 刚克隆完不占额外存储，**只有改过的部分另算存储**；可读写、和源对象互相独立；能 `CLONE … AT / BEFORE`。
+- 克隆后：**tasks suspended**、Automatic Clustering 暂停；**load metadata 不跟着克隆**；database / schema 克隆里的 stream：**unconsumed records are inaccessible**。
+- 不克隆：**external tables**、**internal named stages**；克隆 db / schema 带上子对象的 grants，单独克隆表要 **COPY GRANTS**。
+- 只在同一个账号 → 不是异地备份。
+
+**Data replication and failover**
+- 复制到**同一个 organization** 的其他账号，**能跨 region、跨 cloud**；secondary **read-only**，按 **REPLICATION_SCHEDULE** refresh。
+- **Replication group**（所有版本可复制 database / share）vs **failover group**（能 **promote** 成 primary，**Business Critical**）；账号级对象复制也要 Business Critical。
+- **Client Redirect**：**connection** object，failover 后客户端用同一个 URL。
+- 费用（data transfer + refresh compute）算在 **target account**；primary 误删会 refresh 过去 → 不是备份。
+
+| | 在什么之间 | 跨 region / cloud | 结果 |
+|---|---|---|---|
+| **COPY INTO** | stage 文件 ↔ table | 不涉及 | 可读写的普通数据 |
+| **Replication** | account ↔ account（同 org） | ✅ | secondary read-only；DR、迁移 |
+| **Clone** | 同一 account 内 | ❌ | 可读写；dev / test、快照 |
+| **Data Sharing** | provider → consumer | ❌ 同 region（否则先 replication 或用 listing） | 不复制，consumer read-only |
+
+**Secure data sharing features**：见 5.2。
+
+### 5.2 Explain Snowflake's data sharing capabilities
+
+**Secure Data Sharing**："**No actual data is copied or transferred**"；provider 改了 consumer 马上看到；共享对象全部 **read-only**。
+
+**Accounts**
+
+| | 付什么 | 要点 |
+|---|---|---|
+| **Provider** | **storage** | 建 **share**（ACCOUNTADMIN 或有 **CREATE SHARE**） |
+| **Consumer** | 只付**自己 warehouse 的 compute** | `CREATE DATABASE … FROM SHARE`（一个 share 在一个账号里只能建一个 db）；给本账号其他角色用 → **IMPORTED PRIVILEGES**；不能改数据、不能 clone / Time Travel / replicate |
+| **Reader accounts** | **provider 付全部 compute** | 给**没有 Snowflake 账号**的 consumer；`CREATE MANAGED ACCOUNT … TYPE = READER`；只能读这个 provider 的数据，不能加载 / 修改 |
+
+- **Share** = 数据库 / schema / 对象上的权限 + consumer accounts；可通过 **database role** 授权。
+- 官方推荐共享 **secure views / secure UDFs**；**SECURE_OBJECTS_ONLY**（default TRUE；FALSE 才能放 non-secure view，设了改不回来）。
+- Secure view 引用别的数据库 → 给 share 授那个数据库的 **REFERENCE_USAGE**（一个 share 只对一个数据库授 USAGE）。
+
+**Sharing and resharing**：provider 允许时，consumer 可建 secure view 再共享给**同一 organization** 的账号。
+**Direct shares**：直接给**同 region** 的指定账号；不收费、没有元数据、搜不到。
+**Data clean rooms**：多方合起来分析，**谁都看不到对方的原始数据**，只拿聚合结果；能跑的分析由 **templates** 定；提供数据的一方要 **Enterprise**；角色 owner / data provider / analysis runner。
+
+### 5.3 Share data using the Snowflake Marketplace and listings
+
+- **Listing** = share（或 Native App）+ metadata（title、description、sample SQL）；比 direct share 多：**跨 region / cloud**（**Cross-Cloud Auto-Fulfillment**，要 **ORGADMIN** 先开启，provider 付复制费）、能**收费**、能被搜到。
+
+| | 谁能看到 | 要点 |
+|---|---|---|
+| **Private** | 只有指定账号；**不出现在 Marketplace 搜索** | **Who can access** 里填 consumer 的 **organization name + account name**；也能收费 |
+| **Public** | **Snowflake Marketplace** 上所有账号 | 先建 **provider profile**；Snowflake 审核 |
+
+- 访问方式：**Free** / **Limited trial**（只在 Marketplace，1–90 天或部分数据，完整的要 **Request**）/ **Paid**。
+- **Snowflake Marketplace**（consumer 这边）：ACCOUNTADMIN 或有 **CREATE DATABASE + IMPORT SHARE**；**Get**（已在本 region）/ **Request**；拿到的是只读数据库，用自己的仓库查，能和自己的数据 join；consumer **不能**再发布成 listing。
+- **Native Apps**（**Native App Framework**）：把**数据 + 业务逻辑**（Streamlit、stored procedures、functions）打包；provider 侧 **application package**（**manifest file**、**setup script**、versions / patches）；consumer 侧装成 **application** 对象；通过 Marketplace 或 private listing 发布。
+
+| 题眼 | 选 |
+|---|---|
+| 同 region、给某个账号、不收费 | **Direct share** |
+| 对方没有 Snowflake 账号 | **Reader account** |
+| 收费 / 别的 region / 很多客户 | **Listing** |
+| 任何账号都能拿 | **Public listing** |
+| 只给几个、搜不到 | **Private listing** |
+| 数据 + 代码一起装进别人账号 | **Native App** |
+| 双方合起来分析但互不看原始数据 | **Data clean room** |
+
+---
+
+## 附 1：官方样题 → 记住的答案
+
+| # | 考点 | 答案（内容） |
+|---|---|---|
+| 1 | 1.3 Stored procedures | 默认 owner's rights → 要让没有 SELECT 的调用者失败，用 **`EXECUTE AS CALLER`** 重建 |
+| 2 | 5.1 Cloning + 3.2 Streams | 克隆 schema 后 stream 读不到记录：**cloned stream 的 unconsumed records are inaccessible** |
+| 3 | 1.4 Scaling policies | 可以等几秒、希望 cluster 越少越好 → **Economy** |
+| 4 | 3.1 COPY / load metadata | 每晚清空 staging 表、DELETE 越来越慢、不要 Time Travel → **TRUNCATE TABLE** |
+| 5 | 3.1 COPY options | 加一个选项让已加载的文件不留在 stage、不改错误处理、不重复加载 → **PURGE = TRUE** |
+
+## 附 2：跨 Domain 的数字
+
+| 数字 | 是什么 | Domain |
+|---|---|---|
+| 50–500 MB | micro-partition（uncompressed） | 1.5 |
+| 60 秒 / per-second | warehouse 每次 resume 最少计费 | 1.1 / 2.3 |
+| 10% | cloud services 免费额度（daily warehouse usage） | 1.1 / 2.3 |
+| 1 / 2 / 4 / 8 / 16 | XS–XL credits per hour | 1.4 |
+| 600 秒 | AUTO_SUSPEND default | 1.4 |
+| 8 | MAX_CONCURRENCY_LEVEL；QAS scale factor default | 1.4 / 4.2 |
+| 6 minutes | Economy policy | 1.4 |
+| 16x | Snowpark-optimized memory | 1.4 |
+| 1 / 90 天 | Time Travel：Standard / Enterprise | 1.5 / 5.1 |
+| 7 天 | Fail-safe | 5.1 |
+| 14 天 | stream 自动延长上限；Snowpipe load metadata | 3.2 |
+| 64 天 | COPY load metadata | 3.1 |
+| 60 秒 | Dynamic table TARGET_LAG 最小值 | 3.2 |
+| 100–250 MB | 推荐文件大小（compressed） | 3.1 |
+| 16 MB / 5 GB | MAX_FILE_SIZE default / max | 3.1 |
+| 128 MB | VARIANT 单值上限 | 4.4 |
+| 24 h / 31 天 | result cache 过期 / 上限；scoped URL 24 h | 4.3 / 4.4 |
+| 45 分钟 / 365 天 | QUERY_HISTORY latency / retention | 2.3 / 4.1 |
+| 30 天 / 1 年 | key rotation / rekeying | 2.2 |
+| 2048-bit | key-pair RSA 最小 | 2.1 |
+| 50 | 一个对象最多 tag 数 | 2.2 |
+| 1 张 | MV 能查的表 | 1.5 / 4.2 |

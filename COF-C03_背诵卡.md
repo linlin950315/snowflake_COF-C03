@@ -471,11 +471,18 @@ AWS、Azure、GCP。不用：没有硬件要选、装、配置、管理，几乎
 
 </details>
 
-**S2-04** 🔴　`1.5`　微分区多大？用户能不能自己定义？数据修改时怎么处理？
+**S2-04** 🔴　`1.5`　存在云存储里、切分表数据的文件叫什么？多大？用户能不能自己定义？数据修改时怎么处理？INSERT 会不会锁已有的？
 
 <details><summary>答案</summary>
 
-50～500 MB（未压缩），列式存储（columnar storage）。自动划分，用户不能定义、不能改大小。数据修改时不改原来的微分区，而是写新的、把旧的标成删除，只动受影响的那几个；旧的留给 Time Travel 和 Fail-safe（课程叫 immutable，只换不改）。
+叫**微分区（micro-partitions）**〔🧪S9 Q1 跳过〕。50～500 MB（未压缩）〔🧪S9 Q2 跳过〕，列式存储（columnar storage）。自动划分，用户不能定义、不能改大小。数据修改时不改原来的微分区，而是写新的、把旧的标成删除，只动受影响的那几个；旧的留给 Time Travel 和 Fail-safe（课程叫 immutable，只换不改）。
+
+- INSERT / COPY 只**加新的**微分区，**不锁**已有的（"Most INSERT and COPY statements write only new partitions"），能和别的 INSERT / COPY 并行〔🧪S9 Q4 ❌〕
+- 元数据（每个微分区的 min / max）在 **Cloud Services 层**〔🧪S9 Q3 ✔〕
+
+**区分**：INSERT / COPY = 只**加**新微分区 → 不锁旧的；UPDATE / DELETE / MERGE = **重写**已有的微分区 → 加锁，一般不能互相并行。50～500 MB 是**未压缩**的大小，存储费按**压缩后**算。
+
+**例**：两个 ETL 同时往 sales 表 INSERT 当天的数据 → 各写各的新微分区，互不等待；同时有人 UPDATE 去年的行 → 要重写那几个旧微分区，另一个 UPDATE 就得排队。
 
 </details>
 
@@ -2232,11 +2239,12 @@ Kafka connector 用的是哪一种？
 
 </details>
 
-**S9-03**　`5.1`　Fail-safe 有几天？能不能改？哪些表有？怎么恢复？
+**S9-03** 🔴　`5.1`　Fail-safe 有几天？能不能改？哪些表有？怎么恢复？
 
 <details><summary>答案</summary>
 
-- Time Travel 结束后紧接着 **7 天**，**不能配置**
+- Time Travel 结束后紧接着 **7 天**，**不能配置**〔🧪S9 Q8 ❌〕；题里 "non-configurable" 就是 Fail-safe
+- 生命周期：Active → Time Travel → Fail-safe〔🧪S9 Q5 ✔〕
 - 只有 **Permanent 表**有；Transient、Temporary 没有
 - 只能**找 Snowflake Support** 恢复，best effort，要几小时到几天；不是给用户查历史数据用的
 - Time Travel 和 Fail-safe 都要额外的存储费
@@ -2327,15 +2335,20 @@ Kafka connector 用的是哪一种？
 
 ### Secure Data Sharing（5.1、5.2）
 
-**S9-10**　`5.2`　Secure Data Sharing 会不会复制数据？Provider 和 consumer 各付什么钱？Consumer 能对共享的数据做什么？
+**S9-10** 🔴　`5.2`　Secure Data Sharing 会不会复制数据？Provider 和 consumer 各付什么钱？Consumer 从 share 建什么？能对共享的数据做什么？
 
 <details><summary>答案</summary>
 
 - **不复制、不移动数据**：consumer 直接读 provider 的数据，provider 一改 consumer 马上看到
 - **Provider** 付**存储**；**Consumer** 只付**自己仓库的算力**，不占存储〔[Q116](题库.md#q116)〕
-- Consumer 用 `CREATE DATABASE … FROM SHARE` 建**只读**数据库；一个 share 在一个账号里只能建一个数据库
+- Consumer 用 `CREATE DATABASE … FROM SHARE` 建**只读数据库（database）**〔🧪S9 Q10 ❌〕；一个 share 在一个账号里只能建一个数据库（"A share can only be consumed once per account."）
 - 不能：增删改、在里面建对象、克隆、Time Travel、复制
 - 让本账号其他角色能查：授 **IMPORTED PRIVILEGES**
+- share 的个数、每个 share 加的账号数：**没有硬性上限**（No hard limit）〔🧪S9 Q9 ✔〕
+
+**区分**：provider 往 share 里**放**的是数据库 / schema / 表 / secure view 的权限；consumer 从 share **建**的永远是一个**数据库**，schema、表、view 都在它里面。
+
+**例**：provider 把 sales_db.public.v_orders（secure view）放进 share → consumer 执行 `CREATE DATABASE partner_sales FROM SHARE prov_acct.sales_share` → 在 partner_sales.public 里看到 v_orders，只能 SELECT。
 
 </details>
 
@@ -2347,7 +2360,8 @@ Kafka connector 用的是哪一种？
 | 对方**没有** Snowflake 账号 | ? |
 | 对方在**别的区域 / 别的云** | ? |
 | 让**所有账号**都能拿到 | ? |
-| 只给**指定的几个账号**，带描述和样例 | ? |
+| 要**收费**，或客户在很多区域 | ? |
+| 只给**指定的几个账号**，Marketplace 里**搜不到** | ? |
 | 双方合起来分析，但都不让对方看原始数据 | ? |
 | 把数据 + 代码逻辑打包，装进别人的账号 | ? |
 
@@ -2359,7 +2373,8 @@ Kafka connector 用的是哪一种？
 | 对方**没有** Snowflake 账号 | **Reader account**（provider 付算力） |
 | 对方在**别的区域 / 别的云** | 先 **replication**，或用带 **Cross-Cloud Auto-Fulfillment** 的 listing |
 | 让**所有账号**都能拿到 | **Public listing**（Snowflake Marketplace）〔[Q96](题库.md#q96) ⚠️〕 |
-| 只给**指定的几个账号**，带描述和样例 | **Private listing**〔[Q115](题库.md#q115)〕 |
+| 要**收费**，或客户在很多区域 | **Listing**（direct share 不能收费、只能同区域）〔新题库 第 109 题〕 |
+| 只给**指定的几个账号**，Marketplace 里**搜不到** | **Private listing**〔[Q115](题库.md#q115)〕〔新题库 第 65、113 题 ❌〕 |
 | 双方合起来分析，但都不让对方看原始数据 | **Data clean room** |
 | 把数据 + 代码逻辑打包，装进别人的账号 | **Native App** |
 
@@ -2401,24 +2416,29 @@ Provider 允许的话，consumer 可以在自己的库里建 secure view，把�
 
 ### Marketplace、listing、Native App、clean room（5.2、5.3）
 
-**S9-15**　`5.3`　Listing 比 direct share 多了什么？Private 和 public listing 有什么不同？三种访问方式是什么？
+**S9-15** 🔴　`5.3`　Listing 比 direct share 多了什么？Private 和 public listing 有什么不同？三种访问方式是什么？
 
 <details><summary>答案</summary>
 
-- Listing = share + 标题、描述、样例 SQL、data dictionary 等元数据；能**跨区域 / 跨云**、能收费、能看使用情况
-- **Private listing**：给指定的账号（哪个区域都行）；免费的 private listing 要在 **Who can access** 里填 consumer 的**组织名和账号名**〔[Q115](题库.md#q115)〕
-- **Public listing**：发在 **Snowflake Marketplace** 上，所有账号都能看到；要先建 provider profile，要经过 Snowflake 审核
-- 访问方式：**Free** / **Limited trial**（马上能用一部分，完整的要 **Request**，试用期 1～90 天）〔[Q114](题库.md#q114)〕/ **Paid**
-- Cross-Cloud Auto-Fulfillment：自动把数据产品复制到 consumer 所在区域，复制费 provider 付
+- Listing = share（或 Native App）+ 标题、描述、样例 SQL 等元数据（metadata）；能**跨区域 / 跨云**、能**收费**、能上 Marketplace 让人搜到
+- **Private listing**：只有**指定的账号**能看到，**不出现在 Marketplace 搜索里**；发布前在 **Who can access** 里填 consumer 的**组织名和账号名**〔[Q115](题库.md#q115)〕〔新题库 第 113 题 ❌〕
+- **Public listing**：发在 **Snowflake Marketplace** 上，所有账号都能搜到、都能拿〔[Q96](题库.md#q96) ⚠️〕；要先建 **provider profile**，要经过 Snowflake 审核
+- 访问方式：**Free**（private / public 都行）/ **Limited trial**（只在 Marketplace；先用一部分，完整的要 **Request**，试用期 1～90 天）〔[Q114](题库.md#q114)〕/ **Paid**（private / public 都行）〔新题库 第 65 题 ❌〕
+
+**区分**：收费**不是** private 和 public 的区别，两种都能收费。分它们只看**谁能看到**：几个指定的 → private；所有人 → public。
+
+**干扰项为什么错**：「Personalized Data Exchange」「Provider profile listing」不是 listing 的类型，listing 只有 private 和 public 两种。〔新题库 第 113 题 ❌〕
 
 </details>
 
-**S9-16**　`5.3`　Consumer 从 Marketplace 拿到数据后能做什么？哪些是 provider 才能做的？
+**S9-16**　`5.3`　Consumer 从 Marketplace 拿 listing 要什么权限？Get 和 Request 有什么不同？拿到后能做什么？哪些是 provider 才能做的？
 
 <details><summary>答案</summary>
 
-- 点 **Get**，数据变成自己账号里的一个**只读**数据库；用自己的仓库查，能和自己的数据 join〔[Q95](题库.md#q95)〕
-- limited trial 的 listing 可以 **Request** 完整数据〔[Q99](题库.md#q99)〕
+- 权限：**ACCOUNTADMIN**，或有 **CREATE DATABASE + IMPORT SHARE** 的角色
+- **Get**：listing 已经在自己的区域 → 马上拿到，变成自己账号里的一个**只读**数据库；用自己的仓库查，能和自己的数据 join〔[Q95](题库.md#q95)〕
+- **Request**：向 provider 申请——数据还没复制到自己的区域，或 limited trial 想要完整数据〔[Q99](题库.md#q99)〕
+- 给本账号的其他角色用：授 **IMPORTED PRIVILEGES**
 
 **干扰项为什么错**：发布 listing、拿它再做成 listing、改 provider 的结构、设置访问的安全参数，都是 **provider** 的事。
 
@@ -2443,6 +2463,42 @@ Provider 允许的话，consumer 可以在自己的库里建 secure view，把�
 - 能跑哪些分析由事先定好的**模板（template）**决定
 - 用 Snowsight 的界面，或者开发者 API
 - 提供数据的一方要 **Enterprise**；只跑分析的一方 Standard 也行；费用由跑分析的一方付
+
+</details>
+
+**S9-19** 🔴　`5.3`　Secure Data Sharing、direct share、listing 是什么关系？Direct share 和 listing 哪几点不同？选项里的「Secure Data Sharing」指哪种？
+
+<details><summary>答案</summary>
+
+- **Secure Data Sharing** 是底层技术：不复制数据、只读、provider 付存储、consumer 付算力
+- direct share 和 listing 都用它；**listing 里装的还是 share**（或 Native App）
+
+| | **Direct share** | **Listing** |
+|---|---|---|
+| 给谁 | provider 一个个加的**指定账号** | private：指定账号；public：Marketplace 上**所有账号** |
+| 跨区域 / 跨云 | ❌ 只能**同区域**（要跨就先自己做 replication） | ✅ **Cross-Cloud Auto-Fulfillment** 自动复制 |
+| 收费 | ❌ | ✅ private、public 都能收费；还有 limited trial |
+| 元数据 | 没有 | 标题、描述、样例 SQL 等 |
+| 能搜到吗 | 不能 | public 能在 Marketplace 搜到；private 搜不到 |
+| Consumer 怎么拿 | `CREATE DATABASE … FROM SHARE` | **Get**，或向 provider **Request** |
+| 能装什么 | 数据 | 数据，或 **Native App** |
+
+**陷阱**：选项里的「Secure Data Sharing」「direct share」= **不能收费、只能同区域**的直接共享。题目里有收费、别的区域、Marketplace，就不选它。〔新题库 第 65、109 题〕
+
+</details>
+
+**S9-20** 🔴　`5.3`　给 listing 设复制计划（replication schedule / refresh schedule）时报错，说设不了。怎么解决？为什么？
+
+<details><summary>答案</summary>
+
+- 请 **ORGADMIN**（组织管理员，organization administrator）给这个账号**开启 Cross-Cloud Auto-Fulfillment**
+- 为什么：listing 跨区域靠 auto-fulfillment，复制计划 = 多久同步一次到 consumer 的区域；auto-fulfillment 是**账号级**的开关，开启的函数 `SYSTEM$ENABLE_GLOBAL_DATA_SHARING_FOR_ACCOUNT` **只有 ORGADMIN 能执行**。没开 → 计划根本设不了
+
+**干扰项为什么错**：
+- 「找出并修改不兼容的数据库引用」「把不支持的对象从 listing 里拿掉」→ 修的是 listing 里**某个对象**的问题，会报某个对象复制失败，不是整个计划设不了
+- 「用 primary database 建，不用 global database」→「global」是跟函数名撞词的陷阱，问题不在数据库种类
+
+〔新题库 第 50 题 ❌〕
 
 </details>
 

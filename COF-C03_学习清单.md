@@ -1500,6 +1500,8 @@ Data Exchange（116 讲）考试说明里没有。
 - ⭐⭐⭐ [Micro-partitions & Data Clustering](https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions) — 要点在 S2-8、S6-75 写过：50～500 MB（未压缩）、列式、自动划分、不可变、每个微分区记着元数据（值的范围、不同值的个数）
   - **值的范围 range of values = 每列在这个微分区里的最小值和最大值（min / max）**：查询的过滤条件落在某个微分区的 min～max 之外，就直接跳过它 → 剪枝 pruning（S6-75）；`SELECT COUNT(*)` 这类查询直接用元数据算，不用仓库（Q89）
   - **DML 也靠元数据**：DELETE、UPDATE、MERGE 都利用微分区元数据（"take advantage of the underlying micro-partition metadata"），先看每个微分区的 min / max，找出要改的那些微分区，再只重写它们；**删除整张表的所有行**是只改元数据的操作（metadata-only operation）
+  - ❌ **S9 小测试 Q1 / Q2**（12-23，跳过算错）：这种文件就叫**微分区（micro-partitions）**（不是 partitions、segments）；大小 **50～500 MB（未压缩）**
+  - ❌ **S9 小测试 Q4**（12-23）：INSERT 只**加新的**微分区，**不锁**已有的 → True。[文档](https://docs.snowflake.com/en/sql-reference/transactions)："Most INSERT and COPY statements write only new partitions"，能和别的 INSERT / COPY 并行；UPDATE / DELETE / MERGE 要重写已有微分区，会加锁
 - 和本章的关系：微分区不可变，改数据 = 写新的微分区，旧的留给 **Time Travel → Fail-safe**（105 讲）；克隆就是共用同一批微分区（107 讲）
 
 ### 数据保护 Time Travel / Fail-safe / Cloning（105～108 讲）
@@ -1520,6 +1522,7 @@ Data Exchange（116 讲）考试说明里没有。
   - **UNDROP**：恢复 Time Travel 期内删掉的对象，常考 **TABLE / SCHEMA / DATABASE**（还有 dynamic table、Iceberg 表、tag 等）；**view、materialized view 不在 UNDROP 的列表里**；同名对象已经存在会失败，要先改名；保留期是 0 的对象恢复不了
 - ⭐⭐⭐ [Understanding & viewing Fail-safe](https://docs.snowflake.com/en/user-guide/data-failsafe)
   - Time Travel 结束后紧接着的 **7 天**，**不能配置**；只有 **Permanent 表**有（Transient、Temporary 没有）
+  - ❌ **S9 小测试 Q8**（12-23）：Fail-safe 固定 **7** 天；题里 "non-configurable" = Fail-safe（1 是 Time Travel 默认，90 是 Time Travel 最大）
   - 只能**找 Snowflake Support** 恢复；best effort，要几小时到几天；不是给用户查历史数据用的
 - ⭐⭐ [Continuous Data Protection](https://docs.snowflake.com/en/user-guide/data-cdp) — Time Travel 和 Fail-safe 都要额外的存储费（110 讲）；Transient 表没有 Fail-safe，就没有 Fail-safe 费用
 - 📝 [Q4](题库.md#q4) 90 天 Time Travel → Enterprise（主归属 S2-11）
@@ -1588,7 +1591,7 @@ Data Exchange（116 讲）考试说明里没有。
   | **Data Sharing**（111 讲） | provider 账号 → consumer 账号 | ❌ 只限同区域；跨区域要先 replication 或用 listing | 不复制数据，consumer 只读 | 给合作方、客户、其他部门**实时看**同一份数据 | 给别的账号看数据、不复制 |
 
 ### 存储计费 Storage Billing（110 讲）
-- [ ] **110. Storage Billing**
+- [x] **110. Storage Billing**
 - ⭐⭐⭐ [Understanding storage cost](https://docs.snowflake.com/en/user-guide/cost-understanding-data-storage)
   - 收费的存储：stage 里的文件（加载 / 卸载用的）、表的数据（含 **Time Travel** 历史数据）、**Fail-safe** 数据、克隆还在引用的已删数据
   - 按每天**压缩后**的存储量算**月平均**，每 TB 固定单价（Capacity / On Demand、地区不同，单价不同）
@@ -1609,7 +1612,7 @@ Data Exchange（116 讲）考试说明里没有。
 - 📝 [Q26](题库.md#q26) 一张表最详细的存储信息 → TABLE_STORAGE_METRICS（干扰项：STORAGE_USAGE 是整个账号的；SHOW TABLES、DESC TABLE 看不到 Time Travel、Fail-safe 的字节数）
 
 ### 数据共享 Secure Data Sharing（111～112 讲）
-- [ ] **111. Secure Data Sharing**
+- [x] **111. Secure Data Sharing**
 - ⭐⭐⭐ [About Secure Data Sharing](https://docs.snowflake.com/en/user-guide/data-sharing-intro)
   - **不复制、不移动数据**：consumer 直接读 provider 的数据，provider 一改 consumer 马上看到
   - **Provider**：建 share，付**存储费**；**Consumer**：从 share 建数据库，**只付自己仓库的算力**，不占存储
@@ -1631,7 +1634,9 @@ Data Exchange（116 讲）考试说明里没有。
   - **多个数据库**：一个 share 只能对**一个**数据库授 USAGE；secure view 引用了别的数据库时，给 share 授那些数据库的 **REFERENCE_USAGE**（[文档](https://docs.snowflake.com/en/user-guide/data-sharing-multiple-db)，Q113）
   - 也能通过 **database role** 把权限授给 share（S4 已写）
 - ⭐⭐⭐ [Consumer：用共享的数据](https://docs.snowflake.com/en/user-guide/data-share-consumers)
-  - `CREATE DATABASE … FROM SHARE` 建一个**只读**的 imported database；**一个 share 在一个账号里只能建一个数据库**
+  - `CREATE DATABASE … FROM SHARE` 建一个**只读**的 imported database；**一个 share 在一个账号里只能建一个数据库**（"A share can only be consumed once per account."）
+  - ❌ **S9 小测试 Q10**（12-23）：consumer 从 share 建的是 **database**（不是 schema / table / view；那些都在这个数据库里面）
+  - 建几个 share、每个 share 加几个账号：**没有硬性上限**（S9 小测试 Q9 ✔）
   - 不能：增删改数据、在里面建对象、克隆、Time Travel、复制
   - 要让本账号的其他角色能查：授 **IMPORTED PRIVILEGES**
   - **Resharing**：provider 允许的话，consumer 可以在自己的库里建 secure view，把数据再共享给**同一组织**的账号；组织外不行
@@ -1647,30 +1652,54 @@ Data Exchange（116 讲）考试说明里没有。
 - 📝 [Q113](题库.md#q113) REFERENCE_USAGE
 - 📝 [Q116](题库.md#q116) consumer 只付算力（干扰项 D：数据不会复制到 consumer 的账号，不占存储）（还需 S2-31）
 
-- [ ] **112. Secure Data Sharing - Hands-on** — 实操（建 share → 授权 → 加账号、reader account），考点见 111 讲
+- [x] **112. Secure Data Sharing - Hands-on** — 实操（建 share → 授权 → 加账号、reader account），考点见 111 讲
 
 ### Marketplace / Native Apps / Clean Rooms / Data Exchange（113～116 讲）
-- [ ] **113. Data Marketplace Hands-on**
-- ⭐⭐⭐ [About listings](https://docs.snowflake.com/collaboration/collaboration-listings-about)
-  - **Listing** = 加强版的 Secure Data Sharing（同样是 provider / consumer）：share + 标题、描述、样例 SQL、data dictionary 等元数据；能**跨区域 / 跨云**、能收费、能看使用情况
+- [x] **113. Data Marketplace Hands-on**
+- **Snowflake Marketplace**：Snowsight 里的数据市场；第三方 provider 把数据（还有 Native App）做成 **listing** 发上去，consumer 浏览、拿来直接用
+- ⭐⭐⭐ Consumer：从 Marketplace 拿数据（[文档](https://docs.snowflake.com/en/collaboration/consumer-listings-access)）
+  - 权限：**ACCOUNTADMIN**，或有 **CREATE DATABASE + IMPORT SHARE** 的角色
+  - **Get**：listing 已经在自己的区域 → 马上拿到；可以起数据库名、选哪些角色能用
+  - **Request**：向 provider 申请——数据还没复制到自己的区域，或 limited trial 想要完整数据（Q99）
+  - 拿到后：自己账号里多一个从 listing 建的**只读数据库**（底层就是 share：不复制数据，不付存储）；用**自己的仓库**查，能和自己的数据 join（Q95）；给别的角色用，授 **IMPORTED PRIVILEGES**
+  - Consumer 不能：发布 listing、拿它再做成 listing、改 provider 的结构、设访问的安全参数——这些都是 provider 的事
+- ⭐⭐⭐ Provider：发 listing（[About listings](https://docs.snowflake.com/en/collaboration/collaboration-listings-about)）
+  - **Listing** = share（或 Native App）+ 标题、描述、样例 SQL 等元数据；比 direct share 多：能**跨区域 / 跨云**、能**收费**、能上 Marketplace 让人搜到
   - 两种：
 
-    | | 给谁 |
-    |---|---|
-    | **Private listing** | 指定的账号（哪个区域都行） |
-    | **Public listing** | 发在 **Snowflake Marketplace** 上，所有账号都能看到、都能拿 |
+    | | 谁能看到 | 要点 |
+    |---|---|---|
+    | **Private listing** | 只有**指定的账号**；**不出现在 Marketplace 搜索里** | 在 **Who can access** 里填 consumer 的**组织名和账号名**（Q115） |
+    | **Public listing** | 发在 **Snowflake Marketplace** 上，**所有账号**都能搜到、都能拿（Q96） | 先建 **provider profile**；要经过 Snowflake 审核 |
 
-  - 访问方式：**Free**（直接拿全部）/ **Limited trial**（马上能用一部分，要完整的得 **Request**；试用期 1～90 天）/ **Paid**
-  - 发布：free 的 private listing 要在 **Who can access** 里填 consumer 的**组织名和账号名**；public 或收费的要先建 **provider profile**；Marketplace 上的 listing 要经过 Snowflake **审核**
-  - **Cross-Cloud Auto-Fulfillment**：自动把数据产品复制到 consumer 所在的区域，provider 不用自己复制；复制的费用 provider 付
-- ⭐⭐ [Consumer：拿 listing](https://docs.snowflake.com/collaboration/consumer-listings-access) — 点 **Get**，数据变成自己账号里的一个只读数据库，用自己的仓库查、能和自己的数据 join；limited trial 可以 **Request** 完整数据
+  - 访问方式：**Free**（private / public 都行）/ **Limited trial**（只在 Marketplace；先用一部分或用一段时间，1～90 天，完整的要 Request；Q114）/ **Paid**（private / public 都行）
+  - **Cross-Cloud Auto-Fulfillment**：自动把数据复制到 consumer 所在的区域，provider 不用自己做 replication；要先由 **ORGADMIN 给账号开启**，否则设不了复制计划；复制的费用 provider 付
 - 📝 [Q95](题库.md#q95) Marketplace 的数据能和自己的环境集成（干扰项：不能再发布、不能改 provider 的结构）
 - 📝 [Q96](题库.md#q96) 同区域「任何账号」都能拿 → public listing ⚠️ 社区 B 100%；但 direct share 要 provider 一个个加账号，做不到「任何账号」；public listing 发在 Marketplace 上谁都能拿 → 按文档倾向题库给的 **A**
 - 📝 [Q99](题库.md#q99) consumer 能 request 数据（干扰项：发布 listing、拿它再做 listing、设访问的安全参数，都是 provider 的事）
 - 📝 [Q114](题库.md#q114) Limited trial listing
 - 📝 [Q115](题库.md#q115) 发布 private listing 前，在 Who can access 里填 consumer 的组织名和账号名
+- 📝 新题库 第 109 题 ✔（收费 + 所有区域 + 很多客户 → listing）
+- ❌ **新题库 第 50 题**：设不了 listing 的复制计划 → 账号还没开 auto-fulfillment，请 **ORGADMIN** 开启（错选「找出并修改不兼容的数据库引用」）
+- ❌ **新题库 第 65 题**：收费、只给**几个**合作方 → **private listing**；private listing 也能收费（错选 public listing：所有人都能搜到）
+- ❌ **新题库 第 113 题**：不进 Marketplace 搜索、只有受邀的能看 → **private listing**（错选「Personalized Data Exchange」：不是 listing 的类型）
+- 🆚 **Direct share / Listing 别混**（2026-12-23 整理）
+  - 关系：**Secure Data Sharing** 是底层技术（不复制数据、只读、provider 付存储、consumer 付算力）；direct share 和 listing 都用它，**listing 里装的还是 share**（或 Native App）
 
-- [ ] **114. Native App Framework [COF-C03]**
+    | | **Direct share**（111 讲） | **Listing**（本讲） |
+    |---|---|---|
+    | 给谁 | provider 一个个加的**指定账号** | private：指定账号；public：Marketplace 上**所有账号** |
+    | 跨区域 / 跨云 | ❌ 只能**同区域**（要跨就先自己做 replication） | ✅ **auto-fulfillment** 自动复制（ORGADMIN 先开启） |
+    | 收费 | ❌ | ✅ private、public 都能收费；还有 limited trial |
+    | 元数据 | 没有 | 标题、描述、样例 SQL 等 |
+    | 能搜到吗 | 不能 | public 能在 Marketplace 搜到；private 搜不到 |
+    | Consumer 怎么拿 | `CREATE DATABASE … FROM SHARE` | **Get**，或向 provider **Request** |
+    | 能装什么 | 数据 | 数据，或 **Native App** |
+
+  - 题眼：同区域、给某个账号、不收费 → direct share（Q100）；要**收费** / **别的区域** / 很多客户 → listing（新 65、新 109）；**任何账号** → public listing（Q96）；只给**几个**、**搜不到** → private listing（新 65、新 113、Q115）
+  - ⚠️ 选项里的「Secure Data Sharing」「direct share」= 不能收费、只能同区域的直接共享；题目有收费、别的区域、Marketplace 就不选它
+
+- [x] **114. Native App Framework [COF-C03]**
 - ⭐⭐⭐ [About the Snowflake Native App Framework](https://docs.snowflake.com/en/developer-guide/native-apps/native-apps-about) — 把**数据 + 业务逻辑**（Streamlit 界面、stored procedure、函数）打包成应用，分享给别的 Snowflake 账号
   - **Application package**（provider 这边）：装着数据内容、应用逻辑、元数据、setup script，还有版本（versions / patches）
     - **Manifest file**：应用的配置（setup script 在哪、版本等）
@@ -1679,7 +1708,7 @@ Data Exchange（116 讲）考试说明里没有。
   - 发布：通过 **Snowflake Marketplace** 或 **private listing**；可以免费也可以收费
   - provider 发新版本 / 补丁，逐步推给 consumer
 
-- [ ] **115. Data Clean Rooms [COF-C03]**
+- [x] **115. Data Clean Rooms [COF-C03]**
 - ⭐⭐⭐ [Snowflake Data Clean Rooms](https://docs.snowflake.com/en/user-guide/cleanrooms/about) — 多方的数据放在一起分析，但**谁都看不到对方的原始数据**，只能拿到**聚合结果**
   - 能跑哪些分析由**模板（template）**事先定好
   - 用法：Snowsight 里的界面（点选），或者开发者 API
@@ -1687,7 +1716,7 @@ Data Exchange（116 讲）考试说明里没有。
   - 费用：跑分析的一方付
   - 文档里的角色：owner（建 clean room）、data provider（提供数据）、analysis runner（跑分析）
 
-- [ ] **116. Data Exchange**（Data Exchange 不在考试说明里，跳过）
+- [x] **116. Data Exchange**（Data Exchange 不在考试说明里，跳过）
 - ⭐ [Data Exchange](https://docs.snowflake.com/en/user-guide/data-exchange) — 自己建的数据中心，只有**邀请进来的成员**能用，管理员决定谁当 provider、谁当 consumer；不是所有账号都开通（只用来排除 Q96 的干扰项 C）
 
-- [ ] **小测试7: Storage, Data Protection & Data Sharing**
+- [x] **小测试7: Storage, Data Protection & Data Sharing**（10 题，题目和解析在 [小测试.md](小测试.md)）：第一次（12-23）5/10。错 Q4 / Q8 / Q10，跳过 Q1 / Q2（算错），已在 104 / 105 / 111 讲标 ❌
