@@ -2,6 +2,8 @@
 
 用法（在项目根目录）：
     python -X utf8 -I tools/build_md_pdf.py S_2_串成一条线.md
+    python -X utf8 -I tools/build_md_pdf.py COF-C03_考试大纲_cheat-sheet.md --print
+      → 打印版：A4 纵向，表格保持表格（不拆成卡片），## 不强制换页，生成「同名_打印.pdf」
 
 - 表格：4 列以上、第一格表头为空的对比表、或 3 列里有 2 列是长文字 → 改成卡片（手机上好读）；其他保持表格。
 - [文字](链接) → 只留文字；<details> 自测答案 → 新起一页的「自测答案」。
@@ -65,6 +67,25 @@ tr { page-break-inside: avoid; }
 .steps { margin: 6px 0; }
 .step { border-left: 3px solid #1a4d8f; background: #f3f7fc; padding: 3px 6px; margin: 3px 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
 .step .tag { display: inline-block; font-size: 7.6pt; line-height: 1.4; color: #fff; background: #6b819c; border-radius: 3px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+"""
+
+PRINT = False
+
+CSS_PRINT = """
+@page { size: A4; margin: 12mm 12mm 13mm 12mm; }
+body { font-size: 9pt; line-height: 1.5; }
+h1 { font-size: 14pt; }
+h2 { font-size: 11pt; page-break-before: auto; break-before: auto; margin: 14px 0 6px; padding: 3px 7px; }
+h3 { font-size: 10pt; margin: 9px 0 4px; }
+p { margin: 3px 0; }
+li { margin: 1px 0; }
+table { font-size: 8.4pt; line-height: 1.4; margin: 4px 0; }
+th, td { padding: 2px 5px; }
+thead { display: table-header-group; }
+table.tag-last td:last-child { white-space: nowrap; }
+code { font-size: 8.2pt; }
+.pre { font-size: 8.2pt; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 """
 
 LAYERS_HTML = """<div class="layers">
@@ -197,9 +218,10 @@ def table_html(rows):
 
     long_cols = sum(1 for k in range(len(head)) if avg(k) >= 16)
     # 4 列以上、第一格表头为空的对比表、或 3 列里有 2 列以上是长文字（第一列又不是很短的编号）→ 卡片
-    as_cards = len(head) >= 4 or (len(head) >= 3 and (head[0] == '' or (long_cols >= 2 and avg(0) >= 6)))
+    as_cards = (not PRINT) and (len(head) >= 4 or (len(head) >= 3 and (head[0] == '' or (long_cols >= 2 and avg(0) >= 6))))
     if not as_cards:
-        out = ['<table><thead><tr>' + ''.join(f'<th>{inline(h)}</th>' for h in head) + '</tr></thead><tbody>']
+        cls = ' class="tag-last"' if head[-1] == '错过' else ''
+        out = [f'<table{cls}><thead><tr>' + ''.join(f'<th>{inline(h)}</th>' for h in head) + '</tr></thead><tbody>']
         for r in body:
             out.append('<tr>' + ''.join(f'<td>{inline(c)}</td>' for c in r) + '</tr>')
         out.append('</tbody></table>')
@@ -386,15 +408,18 @@ def fix_outline(pdf_path, md):
 
 
 def main():
-    src = os.path.abspath(sys.argv[1])
+    global PRINT
+    args = [a for a in sys.argv[1:] if a != '--print']
+    PRINT = '--print' in sys.argv[1:]
+    src = os.path.abspath(args[0])
     md = open(src, encoding='utf-8').read()
     title = md.splitlines()[0].lstrip('# ').strip()
     body = convert(md)
-    doc = f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>{html.escape(title)}</title><style>{CSS}</style></head><body>{body}</body></html>'
+    doc = f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>{html.escape(title)}</title><style>{CSS}{CSS_PRINT if PRINT else ''}</style></head><body>{body}</body></html>'
     tmpdir = tempfile.mkdtemp(prefix='mdpdf_')
     html_path = os.path.join(tmpdir, 'doc.html')
     open(html_path, 'w', encoding='utf-8').write(doc)
-    pdf_path = os.path.splitext(src)[0] + '.pdf'
+    pdf_path = os.path.splitext(src)[0] + ('_打印.pdf' if PRINT else '.pdf')
     subprocess.run([EDGE, '--headless', '--disable-gpu', '--no-pdf-header-footer',
                     '--generate-pdf-document-outline',
                     f'--print-to-pdf={pdf_path}', 'file:///' + html_path.replace('\\', '/')],
